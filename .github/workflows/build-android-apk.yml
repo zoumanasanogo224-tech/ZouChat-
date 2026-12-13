@@ -34,9 +34,23 @@ jobs:
         with:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
 
-      - name: Build debug APK with Android default debug key
+      - name: Build APK
         working-directory: android
-        run: gradle --no-daemon assembleDebug
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ZOUCHAT_KEYSTORE_BASE64 }}
+          ZOUCHAT_KEYSTORE_PASSWORD: ${{ secrets.ZOUCHAT_KEYSTORE_PASSWORD }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/zouchat.jks"
+            export ZOUCHAT_KEYSTORE_FILE="$RUNNER_TEMP/zouchat.jks"
+            gradle --no-daemon assembleRelease
+            cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/out/ZouChat.apk"
+          else
+            echo "::warning::Clé de signature absente : APK de test, non proposée en mise à jour."
+            gradle --no-daemon assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/out/app-debug.apk"
+          fi
 
       - name: Read app version
         id: app_version
@@ -48,7 +62,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ZouChat-Android-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ runner.temp }}/out/*.apk
           if-no-files-found: error
           retention-days: 30
 
@@ -61,5 +75,5 @@ jobs:
             APK Android de ZouChat.
 
             Cette version charge l'application web publiée sur GitHub Pages. Les mises à jour du site sont donc visibles en ligne sans réinstaller l'APK. Les modifications natives nécessitent une nouvelle version de l'APK.
-          files: android/app/build/outputs/apk/debug/app-debug.apk
+          files: ${{ runner.temp }}/out/*.apk
           make_latest: true

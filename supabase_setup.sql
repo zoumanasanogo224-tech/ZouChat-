@@ -642,6 +642,7 @@ drop policy if exists "Users can manage conversation members" on public.conversa
 drop policy if exists "Members can send messages" on public.messages;
 create policy "Members can send messages" on public.messages for insert to authenticated with check (
  sender_id=auth.uid() and public.is_conversation_member(conversation_id,auth.uid()) and
+ not public.is_zouchat_banned() and
  (not exists(select 1 from public.conversations c where c.id=conversation_id and c.is_group=true and c.group_admins_only_send=true) or public.is_conversation_admin(conversation_id,auth.uid()))
 );
 do $$ begin alter publication supabase_realtime add table public.conversation_members; exception when duplicate_object then null; end $$;
