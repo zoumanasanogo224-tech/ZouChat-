@@ -135,7 +135,15 @@ button.icon-btn,body[data-theme="dark"] button.icon-btn{background:transparent;c
  .messages{padding:12px 10px}
 }
 </style></head><body><div class="wrap"><header class="top"><div class="brand">Zou<b>Chat</b></div></header>
-<section id="authScreen" class="screen hidden"><div class="panel"><h2>Bienvenue sur ZouChat</h2><div class="tabs"><button id="showLogin" class="active">Connexion</button><button id="showSignup">Créer un compte</button></div><form id="authForm"><div id="usernameField" class="hidden"><label>Nom d’utilisateur (sans espaces)</label><input id="username" minlength="3" maxlength="24" pattern="[A-Za-z0-9_.-]{3,24}" placeholder="ex. zou_user" autocomplete="username"></div><label>Adresse e-mail</label><input id="email" type="email" required autocomplete="email" placeholder="toi@example.com"><label>Mot de passe (8 caractères minimum)</label><input id="password" type="password" required minlength="8" autocomplete="current-password" placeholder="••••••••"><button id="authSubmit" type="submit" style="width:100%">Se connecter</button></form><div id="authStatus" class="status hidden"></div><a id="banContact" class="hidden" href="mailto:pdgzou6@gmail.com?subject=Demande%20de%20r%C3%A9examen%20du%20bannissement%20ZouChat" style="display:block;margin-top:10px;padding:12px;text-align:center;border-radius:12px;background:#e7f1ef;color:#075e54;font-weight:700;text-decoration:none">✉️ Contacter l’administrateur par e-mail</a><button id="resendConfirmation" type="button" class="secondary hidden" style="width:100%;margin-top:8px">Renvoyer l’e-mail de confirmation</button><p class="hint">La confirmation de l’adresse e-mail dépend des réglages de ton projet Supabase. Utilise une adresse à laquelle tu as accès.</p></div></section>
+<section id="authScreen" class="screen hidden"><div class="panel" style="max-width:420px;margin:0 auto"><h2 id="authTitle">Bienvenue sur ZouChat</h2>
+<div id="authTabs" class="tabs"><button type="button" id="showLogin" class="active">Connexion</button><button type="button" id="showSignup">Créer un compte</button></div>
+<form id="phoneForm"><div id="usernameField" class="hidden"><label for="username">Nom d’utilisateur (sans espaces)</label><input id="username" maxlength="24" placeholder="ex. zou_user" autocomplete="username"></div><label for="phone">Numéro de téléphone, avec l’indicatif du pays</label><input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+223 70 00 00 00" required><button id="authSubmit" type="submit" style="width:100%">Recevoir le code par SMS</button></form>
+<form id="codeForm" class="hidden"><label for="otpCode">Code à 6 chiffres reçu par SMS</label><input id="otpCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" required><button id="codeSubmit" type="submit" style="width:100%">Vérifier</button><div class="group-actions"><button type="button" id="resendCode" class="secondary">Renvoyer le code</button><button type="button" id="changePhone" class="secondary">Changer de numéro</button></div></form>
+<form id="authForm" class="hidden"><label for="email">Adresse e-mail de l’ancien compte</label><input id="email" type="email" required autocomplete="email"><label for="password">Mot de passe</label><input id="password" type="password" required autocomplete="current-password"><button id="legacySubmit" type="submit" style="width:100%">Continuer</button></form>
+<div id="authStatus" class="status hidden"></div>
+<button type="button" id="legacyToggle" class="secondary" style="width:100%;margin-top:8px">J’ai un ancien compte par e-mail</button>
+<button type="button" id="cancelLink" class="secondary hidden" style="width:100%;margin-top:8px">Se déconnecter</button>
+<a id="banContact" class="hidden" href="mailto:pdgzou6@gmail.com?subject=Demande%20de%20r%C3%A9examen%20du%20bannissement%20ZouChat" style="display:block;margin-top:10px;padding:12px;text-align:center;border-radius:12px;background:#e7f1ef;color:#075e54;font-weight:700;text-decoration:none">✉️ Contacter l’administrateur par e-mail</a><p class="hint">Un numéro de téléphone vérifié est obligatoire. Ton numéro n’est pas affiché aux autres utilisateurs.</p></div></section>
 <section id="appScreen" class="hidden"><div class="grid"><aside class="sidebar" data-tab="chats"><div class="views">
 <div class="view active" data-view="chats">
 <div class="zc-search-wrap"><span aria-hidden="true">⌕</span><input id="userSearch" placeholder="Nom d’utilisateur exact…" autocomplete="off"></div>
@@ -438,11 +446,106 @@ function setupCallChannel(id){
   $('hangupCall').classList.remove('hidden');$('callStatus').textContent='Connexion à l’appel…';
  }catch(err){status('chatStatus','Réponse impossible : '+err.message,true);stopMedia()}
 }async function endCall(){try{if(callChannel)await callSignal('hangup',{from:user?.id})}catch{}finally{stopMedia()}}
-function setMode(next){mode=next;$('showLogin').classList.toggle('active',mode==='login');$('showSignup').classList.toggle('active',mode==='signup');$('usernameField').classList.toggle('hidden',mode!=='signup');$('username').required=mode==='signup';$('authSubmit').textContent=mode==='login'?'Se connecter':'Créer mon compte';$('password').autocomplete=mode==='login'?'current-password':'new-password';clearStatus('authStatus')}
-$('showLogin').onclick=()=>setMode('login');$('showSignup').onclick=()=>setMode('signup');
-$('authForm').addEventListener('submit',async e=>{e.preventDefault();if(!supabase){status('authStatus','Connexion au service indisponible. Recharge ZouChat puis réessaie.',true);return}clearStatus('authStatus');$('resendConfirmation').classList.add('hidden');const email=$('email').value.trim(),password=$('password').value,username=$('username').value.trim().toLowerCase();$('authSubmit').disabled=true;try{if(mode==='signup'){if(!/^[a-z0-9_.-]{3,24}$/.test(username)){throw Error('Le nom doit contenir 3 à 24 caractères : lettres, chiffres, point, tiret ou underscore.')}const {data,error}=await supabase.auth.signUp({email,password,options:{data:{username},emailRedirectTo:'https://zoumanasanogo224-tech.github.io/ZouChat-/' }});if(error)throw error;if(data.session)await onSession(data.session);else{status('authStatus','Demande d’inscription acceptée par Supabase, mais cela ne garantit pas qu’un e-mail a été envoyé. Vérifie la boîte de réception et les courriers indésirables. Si cette adresse possède déjà un compte, retourne à Connexion. Si aucun message n’arrive pour un nouveau compte, le service d’envoi e-mail Supabase doit être configuré.',false);$('resendConfirmation').classList.remove('hidden')}}else{const {data,error}=await supabase.auth.signInWithPassword({email,password});if(error)throw error;await onSession(data.session)}}catch(err){status('authStatus',err.message||'Une erreur est survenue.',true)}finally{$('authSubmit').disabled=false}});
-$('resendConfirmation').addEventListener('click',async()=>{const email=$('email').value.trim();if(!supabase||!email){status('authStatus','Saisis l’adresse e-mail utilisée pour créer ton compte.',true);return}const btn=$('resendConfirmation');btn.disabled=true;try{const {error}=await supabase.auth.resend({type:'signup',email,options:{emailRedirectTo:'https://zoumanasanogo224-tech.github.io/ZouChat-/'}});if(error)throw error;status('authStatus','Supabase a accepté la demande, mais cela ne garantit pas qu’un e-mail a été envoyé. Vérifie la boîte de réception et les courriers indésirables. Si ton compte est déjà confirmé, retourne à Connexion. Pour une nouvelle adresse, le service d’envoi e-mail Supabase doit être configuré si aucun message n’arrive.')}catch(err){status('authStatus',err.message||'Impossible de renvoyer le message.',true)}finally{btn.disabled=false}});
-async function onSession(session){if(!session||!supabase)return;const sessionUser=session.user;if(user?.id===sessionUser.id&&profile?.id===sessionUser.id)return;const generation=++sessionGeneration;user=sessionUser;profile=null;try{const banResult=await supabase.rpc('get_my_zouchat_ban_status');if(generation!==sessionGeneration||user?.id!==sessionUser.id)return;if(banResult.error)throw banResult.error;const ban=Array.isArray(banResult.data)?banResult.data[0]:banResult.data;if(ban?.is_banned){show('authScreen');$('banContact').classList.remove('hidden');const until=ban.banned_until?' jusqu’au '+new Date(ban.banned_until).toLocaleString('fr-FR'):' sans date de fin';status('authStatus','Ce compte est actuellement banni de ZouChat'+until+'. Motif : '+(ban.ban_reason||'non précisé')+'. Si tu penses qu’il s’agit d’une erreur, contacte l’administrateur par e-mail ci-dessous.',true);return}const {data,error}=await supabase.from('profiles').select('id,username,created_at,avatar_path').eq('id',sessionUser.id).maybeSingle();if(generation!==sessionGeneration||user?.id!==sessionUser.id)return;if(error)throw error;if(!data){status('authStatus','Profil absent. Exécute supabase_setup.sql dans SQL Editor puis reconnecte-toi.',true);show('authScreen');return}profile=data;$('myUsername').textContent='@'+profile.username;setAvatarImage($('myAvatar'),profile.avatar_path);show('appScreen');const adminResult=await supabase.rpc('is_zouchat_admin');isModerator=!adminResult.error&&adminResult.data===true;$('openModeration').classList.toggle('hidden',!isModerator);$('dashboardOpen').classList.toggle('hidden',!isModerator);$('guardianOpen').classList.toggle('hidden',!isModerator);$('guardianContact').classList.toggle('hidden',!isModerator);await loadConversations();if(window.ZouChatAndroid?.requestFcmToken)window.ZouChatAndroid.requestFcmToken();if(window.__zouchatFcmToken)void registerFcmToken(window.__zouchatFcmToken);setupConversationListChannel();await loadPresenceSettings();startPresence();await refreshVisiblePresence();await loadStatuses();if(banCheckTimer)clearInterval(banCheckTimer);banCheckTimer=setInterval(()=>{if(!user||!supabase)return;supabase.rpc('get_my_zouchat_ban_status').then(({data,error})=>{if(error)return;const b=Array.isArray(data)?data[0]:data;if(b?.is_banned){clearInterval(banCheckTimer);banCheckTimer=null;$('banContact').classList.remove('hidden');show('authScreen');status('authStatus','Ce compte est banni de ZouChat. Si tu penses qu’il s’agit d’une erreur, contacte l’administrateur par e-mail ci-dessous.',true);void supabase.auth.signOut()}}).catch(()=>{})},30000);}catch(err){if(generation!==sessionGeneration)return;show('authScreen');status('authStatus','Impossible de terminer le chargement de ta session. Ton compte n’est pas supprimé : ne crée pas un deuxième compte. Réessaie de recharger ZouChat ou utilise « Connexion » avec la même adresse e-mail. Détail : '+(err.message||'erreur inconnue'),true)}}
+let pendingPhone='',otpType='sms',linking=false;
+function authStep(step){
+ $('phoneForm').classList.toggle('hidden',step!=='phone');
+ $('codeForm').classList.toggle('hidden',step!=='code');
+ $('authForm').classList.toggle('hidden',step!=='email');
+ $('legacyToggle').textContent=step==='email'?'Revenir au numéro de téléphone':'J’ai un ancien compte par e-mail';
+ $('legacyToggle').classList.toggle('hidden',linking);
+ $('authTabs').classList.toggle('hidden',linking||step!=='phone');
+ $('cancelLink').classList.toggle('hidden',!linking);
+ $('authTitle').textContent=linking?'Vérifie ton numéro':'Bienvenue sur ZouChat';
+}
+function setMode(next){
+ mode=next;
+ $('showLogin').classList.toggle('active',mode==='login');
+ $('showSignup').classList.toggle('active',mode==='signup');
+ $('usernameField').classList.toggle('hidden',mode!=='signup'||linking);
+ clearStatus('authStatus');
+}
+function requirePhone(){
+ show('authScreen');
+ if(linking)return;
+ linking=true;setMode('login');authStep('phone');
+ status('authStatus','Pour continuer à utiliser ZouChat, vérifie ton numéro de téléphone.');
+}
+function normalizePhone(raw){
+ const value=String(raw||'').replace(/[\s().-]/g,'').replace(/^00/,'+');
+ return /^\+[1-9]\d{7,14}$/.test(value)?value:null;
+}
+function authError(err){
+ const text=String(err?.message||'');
+ if(/signups not allowed/i.test(text))return 'Aucun compte pour ce numéro. Choisis « Créer un compte ».';
+ if(/database error/i.test(text))return 'Impossible de créer le compte : ce nom d’utilisateur est peut-être déjà pris.';
+ if(/expired|invalid.*(token|otp)|token.*invalid/i.test(text))return 'Code incorrect ou expiré.';
+ if(/rate limit|security purposes/i.test(text))return 'Trop de demandes. Attends une minute puis réessaie.';
+ if(/unsupported phone provider|phone (logins|signups|provider).*disabled|sms provider/i.test(text))return 'L’envoi de SMS n’est pas encore activé sur le serveur ZouChat.';
+ if(/already.*registered|already been registered|phone.*exists/i.test(text))return 'Ce numéro est déjà utilisé par un autre compte.';
+ return text||'Une erreur est survenue.';
+}
+async function sendCode(){
+ if(linking){
+  otpType='phone_change';
+  const {error}=await supabase.auth.updateUser({phone:pendingPhone});
+  if(error)throw error;
+  return;
+ }
+ otpType='sms';
+ const username=$('username').value.trim().toLowerCase();
+ const options=mode==='signup'?{shouldCreateUser:true,data:{username}}:{shouldCreateUser:false};
+ const {error}=await supabase.auth.signInWithOtp({phone:pendingPhone,options});
+ if(error)throw error;
+}
+async function authAction(button,action){
+ if(!supabase){status('authStatus','Service indisponible. Recharge ZouChat.',true);return}
+ button.disabled=true;clearStatus('authStatus');
+ try{await action()}
+ catch(err){status('authStatus',authError(err),true)}
+ finally{button.disabled=false}
+}
+$('showLogin').onclick=()=>setMode('login');
+$('showSignup').onclick=()=>setMode('signup');
+$('phoneForm').addEventListener('submit',e=>{
+ e.preventDefault();
+ void authAction($('authSubmit'),async()=>{
+  pendingPhone=normalizePhone($('phone').value);
+  if(!pendingPhone)throw Error('Écris le numéro avec l’indicatif du pays, par exemple +223 70 00 00 00.');
+  if(mode==='signup'&&!linking&&!/^[a-z0-9_.-]{3,24}$/.test($('username').value.trim().toLowerCase()))
+   throw Error('Nom d’utilisateur : 3 à 24 lettres, chiffres, point, tiret ou underscore.');
+  await sendCode();
+  $('otpCode').value='';authStep('code');
+  status('authStatus','Code envoyé au '+pendingPhone+'.');
+ });
+});
+$('codeForm').addEventListener('submit',e=>{
+ e.preventDefault();
+ void authAction($('codeSubmit'),async()=>{
+  const {data,error}=await supabase.auth.verifyOtp({phone:pendingPhone,token:$('otpCode').value.trim(),type:otpType});
+  if(error)throw error;
+  const session=data.session||(await supabase.auth.getSession()).data.session;
+  if(otpType==='phone_change'){const fresh=await supabase.auth.refreshSession();if(fresh.error)throw fresh.error;
+   linking=false;authStep('phone');await onSession(fresh.data.session);return}
+  await onSession(session);
+ });
+});
+$('resendCode').addEventListener('click',()=>void authAction($('resendCode'),async()=>{await sendCode();status('authStatus','Nouveau code envoyé.')}));
+$('changePhone').addEventListener('click',()=>{clearStatus('authStatus');authStep('phone')});
+$('legacyToggle').addEventListener('click',()=>{clearStatus('authStatus');authStep($('authForm').classList.contains('hidden')?'email':'phone')});
+$('cancelLink').addEventListener('click',()=>void authAction($('cancelLink'),async()=>{
+ await supabase.auth.signOut();linking=false;user=null;profile=null;setMode('login');authStep('phone')}));
+// Connexion des anciens comptes uniquement : aucune inscription par e-mail.
+$('authForm').addEventListener('submit',e=>{
+ e.preventDefault();
+ void authAction($('legacySubmit'),async()=>{
+  const {data,error}=await supabase.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});
+  if(error)throw error;
+  await onSession(data.session);
+ });
+});
+async function onSession(session){if(!session||!supabase)return;const sessionUser=session.user;if(user?.id===sessionUser.id&&profile?.id===sessionUser.id)return;const generation=++sessionGeneration;user=sessionUser;profile=null;try{const banResult=await supabase.rpc('get_my_zouchat_ban_status');if(generation!==sessionGeneration||user?.id!==sessionUser.id)return;if(banResult.error)throw banResult.error;const ban=Array.isArray(banResult.data)?banResult.data[0]:banResult.data;if(ban?.is_banned){show('authScreen');$('banContact').classList.remove('hidden');const until=ban.banned_until?' jusqu’au '+new Date(ban.banned_until).toLocaleString('fr-FR'):' sans date de fin';status('authStatus','Ce compte est actuellement banni de ZouChat'+until+'. Motif : '+(ban.ban_reason||'non précisé')+'. Si tu penses qu’il s’agit d’une erreur, contacte l’administrateur par e-mail ci-dessous.',true);return}if(!sessionUser.phone_confirmed_at){requirePhone();return}
+linking=false;authStep('phone');
+const {data,error}=await supabase.from('profiles').select('id,username,created_at,avatar_path').eq('id',sessionUser.id).maybeSingle();if(generation!==sessionGeneration||user?.id!==sessionUser.id)return;if(error)throw error;if(!data){status('authStatus','Profil absent. Exécute supabase_setup.sql dans SQL Editor puis reconnecte-toi.',true);show('authScreen');return}profile=data;$('myUsername').textContent='@'+profile.username;setAvatarImage($('myAvatar'),profile.avatar_path);show('appScreen');const adminResult=await supabase.rpc('is_zouchat_admin');isModerator=!adminResult.error&&adminResult.data===true;$('openModeration').classList.toggle('hidden',!isModerator);$('dashboardOpen').classList.toggle('hidden',!isModerator);$('guardianOpen').classList.toggle('hidden',!isModerator);$('guardianContact').classList.toggle('hidden',!isModerator);await loadConversations();if(window.ZouChatAndroid?.requestFcmToken)window.ZouChatAndroid.requestFcmToken();if(window.__zouchatFcmToken)void registerFcmToken(window.__zouchatFcmToken);setupConversationListChannel();await loadPresenceSettings();startPresence();await refreshVisiblePresence();await loadStatuses();if(banCheckTimer)clearInterval(banCheckTimer);banCheckTimer=setInterval(()=>{if(!user||!supabase)return;supabase.rpc('get_my_zouchat_ban_status').then(({data,error})=>{if(error)return;const b=Array.isArray(data)?data[0]:data;if(b?.is_banned){clearInterval(banCheckTimer);banCheckTimer=null;$('banContact').classList.remove('hidden');show('authScreen');status('authStatus','Ce compte est banni de ZouChat. Si tu penses qu’il s’agit d’une erreur, contacte l’administrateur par e-mail ci-dessous.',true);void supabase.auth.signOut()}}).catch(()=>{})},30000);}catch(err){if(generation!==sessionGeneration)return;show('authScreen');status('authStatus','Impossible de terminer le chargement de ta session. Ton compte n’est pas supprimé : ne crée pas un deuxième compte. Réessaie de recharger ZouChat ou utilise « Connexion » avec la même adresse e-mail. Détail : '+(err.message||'erreur inconnue'),true)}}
 $('logout').onclick=async()=>{try{await setMyPresence(false)}catch(e){console.warn('Déconnexion présence:',e.message)}if(presenceTimer)clearInterval(presenceTimer);if(presenceRefreshTimer)clearInterval(presenceRefreshTimer);stopMedia();closeCallChannels();
 if(activeChannel)await supabase.removeChannel(activeChannel);activeChannel=null;if(conversationListChannel)await supabase.removeChannel(conversationListChannel);conversationListChannel=null;activeConversation=null;sessionGeneration++;try{if(supabase)await supabase.auth.signOut()}catch(err){status('authStatus','Déconnexion : '+(err.message||'erreur inconnue'),true)}finally{user=null;profile=null;show('authScreen')}};
 async function searchUsers(){const raw=$('userSearch').value.trim();const q=raw.replace(/^@/,'').toLowerCase().replace(/[^a-z0-9_.-]/g,'');$('searchResults').replaceChildren();if(!user)return;if(q.length<3){if(q.length>0){const hint=document.createElement('p');hint.className='hint';hint.textContent='Saisis le nom d’utilisateur complet (au moins 3 caractères), sans oublier les points ou tirets.';$('searchResults').append(hint)}return}const {data,error}=await supabase.from('profiles').select('id,username,avatar_path').ilike('username',q).neq('id',user.id).limit(1);if(error){status('chatStatus','Recherche impossible : '+error.message,true);return}if(!data?.length){const hint=document.createElement('p');hint.className='hint';hint.textContent='Aucun compte trouvé avec ce nom exact. Vérifie le nom d’utilisateur.';$('searchResults').append(hint);return}for(const p of data){const row=document.createElement('div');row.className='userrow';const b=document.createElement('button');b.type='button';b.className='listitem';const avatar=document.createElement('img');avatar.className='avatar small-avatar';avatar.alt='';setAvatarImage(avatar,p.avatar_path);const textWrap=document.createElement('span');const name=document.createElement('span');name.textContent='@'+p.username;const small=document.createElement('small');small.textContent='Nom exact trouvé · Appuyer pour ouvrir la discussion';textWrap.append(name,small);b.append(avatar,textWrap);b.onclick=()=>startDM(p);const report=document.createElement('button');report.type='button';report.className='secondary report-user-btn';report.textContent='Signaler';report.onclick=()=>beginReport(p);row.append(b,report);$('searchResults').append(row)}}
