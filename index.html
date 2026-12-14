@@ -130,8 +130,14 @@ button.icon-btn,body[data-theme="dark"] button.icon-btn{background:transparent;c
 #messageInput:placeholder-shown~#sendBtn{display:none}
 #messageInput:not(:placeholder-shown)~#recordVoice:not(.recording){display:none}
 #guardianPanel .messages{min-height:180px}
-.call-panel{padding:10px 12px;background:var(--card);border-top:1px solid var(--line)}
-.call-video{width:100%;max-height:240px;background:#10101c;border-radius:12px;object-fit:cover}
+.call-panel{position:fixed;inset:0;z-index:15;display:flex;flex-direction:column;gap:12px;padding:24px 16px calc(24px + env(safe-area-inset-bottom));background:#10101c;color:#fff;text-align:center}
+.call-panel .hint{color:#c9c9e0}
+.call-name{font-size:24px;font-weight:700}
+.call-stage{flex:1;min-height:0;position:relative;border-radius:16px;overflow:hidden}
+.call-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#10101c}
+.call-panel.connected #localVideo{inset:12px 12px auto auto;width:28%;height:28%;border-radius:12px;border:2px solid #fff;z-index:1}
+.call-panel:not(.connected) #remoteVideo{opacity:0}
+.call-panel .call-actions{margin:0}
 .report-card{border:1px solid var(--line);border-radius:12px;padding:13px;margin-top:10px}
 .report-meta{font-size:12px;color:var(--muted);margin-bottom:8px}
 .report-details{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0}
@@ -190,7 +196,7 @@ button.icon-btn,body[data-theme="dark"] button.icon-btn{background:transparent;c
 <nav class="zc-bottom-nav" aria-label="Navigation principale">
 <button type="button" data-zc-tab="chats" class="active"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><small>Discussions</small></button>
 <button type="button" data-zc-tab="actus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 5v4l3 2"/></svg><small>Statuts</small></button>
-<button type="button" data-zc-tab="profile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-8 9c1-4 4-6 8-6s7 2 8 6"/></svg><small>Profil</small></button></nav></aside><main class="chat"><div id="chatHead" class="chathead"><button id="mobileBack" type="button" class="icon-btn" aria-label="Retour aux discussions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="chathead-main"><span id="chatTitle" class="chathead-title">Choisis une discussion</span><span id="chatSubtitle" class="chathead-sub"></span></div><button type="button" id="videoCall" class="icon-btn hidden" title="Appel vidéo" aria-label="Appel vidéo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h12v10H3zm12 4 6-4v10l-6-4"/></svg></button><button type="button" id="voiceCall" class="icon-btn hidden" title="Appel vocal" aria-label="Appel vocal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.500a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2C10 21 3 14 3 6a2 2 0 0 1 2-2z"/></svg></button><button id="groupSettingsBtn" type="button" class="icon-btn hidden" title="Infos du groupe" aria-label="Infos du groupe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></div><section id="groupSettingsPanel" class="panel group-panel hidden"><b>Paramètres du groupe</b><label for="groupEditTitle">Nom du groupe</label><input id="groupEditTitle" maxlength="60"><label for="groupEditDescription">Description</label><textarea id="groupEditDescription" maxlength="500" rows="2"></textarea><div id="groupAdminOptions" class="hidden"><label><input id="groupAdminsOnlyEdit" type="checkbox" style="width:auto;margin:8px 6px 8px 0"> Seuls les administrateurs peuvent modifier les infos du groupe</label><label><input id="groupAdminsOnlySend" type="checkbox" style="width:auto;margin:8px 6px 8px 0"> Seuls les administrateurs peuvent envoyer des messages</label></div><div class="group-actions"><button id="saveGroupSettings" type="button">Enregistrer</button><button id="leaveGroup" type="button" class="danger">Quitter le groupe</button><button id="closeGroupSettings" type="button" class="secondary">Fermer</button></div><div id="groupSettingsStatus" class="status hidden"></div><div id="groupAddMembersPanel" class="hidden"><label for="groupAddMembersInput">Ajouter des membres par nom d’utilisateur exact</label><textarea id="groupAddMembersInput" rows="2" placeholder="@ami1, ami2"></textarea><button id="submitAddMembers" type="button">Ajouter des membres</button></div><h4>Membres</h4><div id="groupMembersList"></div></section><div id="messages" class="messages"><div class="empty">Cherche un utilisateur pour commencer à discuter.</div></div><div id="callPanel" class="call-panel hidden"><div id="callStatus" class="hint">Appel ZouChat</div><video id="remoteVideo" class="call-video" autoplay playsinline></video><audio id="remoteAudio" autoplay></audio><video id="localVideo" class="call-video hidden" autoplay playsinline muted></video><div class="call-actions"><button type="button" id="acceptCall" class="hidden">Accepter</button><button type="button" id="declineCall" class="danger hidden">Refuser</button><button type="button" id="hangupCall" class="danger hidden">Terminer</button></div></div><div id="replyBar" class="hidden"><div id="replyPreview" class="quote"></div><button type="button" id="cancelReply" class="icon-btn" aria-label="Annuler la réponse">✕</button></div><form id="composer" class="composer hidden"><label class="attach-btn" for="mediaInput" title="Photo ou vidéo">＋</label><input id="mediaInput" type="file" accept="image/*,video/*" class="hidden"><input id="messageInput" maxlength="4000" placeholder="Message" autocomplete="off"><button type="button" id="viewOnceToggle" aria-pressed="false" title="Vue unique">①</button><button type="submit" id="sendBtn" aria-label="Envoyer">➤</button><button type="button" id="recordVoice" title="Message vocal">🎙️</button></form><div id="chatStatus" class="status hidden"></div></main></div>
+<button type="button" data-zc-tab="profile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-8 9c1-4 4-6 8-6s7 2 8 6"/></svg><small>Profil</small></button></nav></aside><main class="chat"><div id="chatHead" class="chathead"><button id="mobileBack" type="button" class="icon-btn" aria-label="Retour aux discussions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="chathead-main"><span id="chatTitle" class="chathead-title">Choisis une discussion</span><span id="chatSubtitle" class="chathead-sub"></span></div><button type="button" id="videoCall" class="icon-btn hidden" title="Appel vidéo" aria-label="Appel vidéo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h12v10H3zm12 4 6-4v10l-6-4"/></svg></button><button type="button" id="voiceCall" class="icon-btn hidden" title="Appel vocal" aria-label="Appel vocal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.500a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2C10 21 3 14 3 6a2 2 0 0 1 2-2z"/></svg></button><button id="groupSettingsBtn" type="button" class="icon-btn hidden" title="Infos du groupe" aria-label="Infos du groupe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></div><section id="groupSettingsPanel" class="panel group-panel hidden"><b>Paramètres du groupe</b><label for="groupEditTitle">Nom du groupe</label><input id="groupEditTitle" maxlength="60"><label for="groupEditDescription">Description</label><textarea id="groupEditDescription" maxlength="500" rows="2"></textarea><div id="groupAdminOptions" class="hidden"><label><input id="groupAdminsOnlyEdit" type="checkbox" style="width:auto;margin:8px 6px 8px 0"> Seuls les administrateurs peuvent modifier les infos du groupe</label><label><input id="groupAdminsOnlySend" type="checkbox" style="width:auto;margin:8px 6px 8px 0"> Seuls les administrateurs peuvent envoyer des messages</label></div><div class="group-actions"><button id="saveGroupSettings" type="button">Enregistrer</button><button id="leaveGroup" type="button" class="danger">Quitter le groupe</button><button id="closeGroupSettings" type="button" class="secondary">Fermer</button></div><div id="groupSettingsStatus" class="status hidden"></div><div id="groupAddMembersPanel" class="hidden"><label for="groupAddMembersInput">Ajouter des membres par nom d’utilisateur exact</label><textarea id="groupAddMembersInput" rows="2" placeholder="@ami1, ami2"></textarea><button id="submitAddMembers" type="button">Ajouter des membres</button></div><h4>Membres</h4><div id="groupMembersList"></div></section><div id="messages" class="messages"><div class="empty">Cherche un utilisateur pour commencer à discuter.</div></div><div id="callPanel" class="call-panel hidden"><div id="callName" class="call-name"></div><div id="callStatus" class="hint">Appel ZouChat</div><div class="call-stage"><video id="remoteVideo" class="call-video" autoplay playsinline></video><video id="localVideo" class="call-video hidden" autoplay playsinline muted></video></div><audio id="remoteAudio" autoplay></audio><div class="call-actions"><button type="button" id="acceptCall" class="hidden">Accepter</button><button type="button" id="declineCall" class="danger hidden">Refuser</button><button type="button" id="hangupCall" class="danger hidden">Terminer</button></div></div><div id="replyBar" class="hidden"><div id="replyPreview" class="quote"></div><button type="button" id="cancelReply" class="icon-btn" aria-label="Annuler la réponse">✕</button></div><form id="composer" class="composer hidden"><label class="attach-btn" for="mediaInput" title="Photo ou vidéo">＋</label><input id="mediaInput" type="file" accept="image/*,video/*" class="hidden"><input id="messageInput" maxlength="4000" placeholder="Message" autocomplete="off"><button type="button" id="viewOnceToggle" aria-pressed="false" title="Vue unique">①</button><button type="submit" id="sendBtn" aria-label="Envoyer">➤</button><button type="button" id="recordVoice" title="Message vocal">🎙️</button></form><div id="chatStatus" class="status hidden"></div></main></div>
 </section>
 <section id="moderationPanel" class="screen hidden">
   <div class="panel"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><h2 style="margin:0">🛡️ Modération des signalements</h2><div><button id="refreshReports" type="button">Actualiser</button> <button id="closeModeration" type="button" class="secondary">Fermer</button></div></div><p class="hint">Examine le motif et les détails avant de décider. Les signalements ne déclenchent pas de bannissement automatique.</p><div id="moderationStatus" class="status hidden"></div><div id="reportQueue"></div></div>
@@ -284,7 +290,7 @@ async function uploadAvatar(file){if(!user||!file)throw Error('Connecte-toi avan
 function safeExt(file){const m=(file.name||'').match(/\.([a-z0-9]{1,8})$/i);return m?m[1].toLowerCase():'bin'}
 async function uploadMedia(file,kind,options={}){if(!user||!activeConversation)throw Error('Choisis une discussion avant d’envoyer un média.');const max=kind==='image'?12*1024*1024:kind==='video'?50*1024*1024:16*1024*1024;if(file.size>max)throw Error('Fichier trop volumineux. Limite : '+Math.round(max/1024/1024)+' Mo.');const viewOnce=Boolean(options.viewOnce&&['image','video'].includes(kind));const path=user.id+'/'+activeConversation+'/'+(viewOnce?'vo_':'')+crypto.randomUUID()+'.'+safeExt(file);const {error}=await supabase.storage.from(mediaBucket()).upload(path,file,{contentType:file.type||'application/octet-stream',upsert:false});if(error)throw error;const payload={type:kind,path,name:file.name||kind,...(viewOnce?{viewOnce:true}:{})};const {data:inserted,error:ie}=await supabase.from('messages').insert({conversation_id:activeConversation,sender_id:user.id,content:JSON.stringify(payload),...replyFields()}).select('id').single();if(ie){await supabase.storage.from(mediaBucket()).remove([path]);throw ie}
 setReply(null);void sendPushForMessage(inserted.id,activeConversation)}
-function stopMedia(){window.ZouChatAndroid?.setCallAudioMode?.(false);if(mediaRecorder&&mediaRecorder.state!=='inactive')mediaRecorder.stop();mediaRecorder=null;voiceChunks=[];if(localStream){localStream.getTracks().forEach(t=>t.stop());localStream=null}if(peerConnection){peerConnection.close();peerConnection=null}pendingOffer=null;pendingRemoteIce=[];callMode=null;
+function stopMedia(){clearCallTimers();window.ZouChatAndroid?.setCallAudioMode?.(false);if(mediaRecorder&&mediaRecorder.state!=='inactive')mediaRecorder.stop();mediaRecorder=null;voiceChunks=[];if(localStream){localStream.getTracks().forEach(t=>t.stop());localStream=null}if(peerConnection){peerConnection.close();peerConnection=null}pendingOffer=null;pendingRemoteIce=[];callMode=null;
 callBusy=false;
 callConversationId=null;
 $('callPanel').classList.add('hidden');$('localVideo').classList.add('hidden');$('remoteVideo').srcObject=null;$('remoteAudio').srcObject=null;$('localVideo').srcObject=null;$('acceptCall').classList.add('hidden');$('declineCall').classList.add('hidden');$('hangupCall').classList.add('hidden')}
@@ -334,9 +340,41 @@ async function acquireCallMedia(kind){
 }
 async function getIceServers(){if(iceServersCache)return iceServersCache;const fallback=[{urls:'stun:stun.l.google.com:19302'}];try{const {data,error}=await supabase.functions.invoke('zouchat-ice-config');if(error)throw error;if(Array.isArray(data?.iceServers)&&data.iceServers.length){iceServersCache=data.iceServers;turnRelayAvailable=data.turnConfigured===true}else{iceServersCache=fallback;turnRelayAvailable=false}}catch(error){console.warn('Configuration ICE distante indisponible, utilisation du STUN de secours :',error?.message||error);iceServersCache=fallback;turnRelayAvailable=false}return iceServersCache}
 async function callSignal(event,payload){if(!callChannel)throw Error('Canal d’appel non prêt.');if(callChannelReady)await callChannelReady;const result=await callChannel.send({type:'broadcast',event,payload});const sendStatus=typeof result==='string'?result:result?.status;if(sendStatus&&sendStatus!=='ok')throw Error('Le signal d’appel n’a pas été transmis ('+sendStatus+').');return result}
-function watchCallConnection(){if(!peerConnection)return;peerConnection.onconnectionstatechange=()=>{if(!peerConnection)return;const state=peerConnection.connectionState;if(state==='connected')$('callStatus').textContent='Appel connecté';else if(state==='connecting')$('callStatus').textContent='Connexion à l’appel…';else if(state==='disconnected')$('callStatus').textContent='Connexion instable. Tentative de rétablissement…';else if(state==='failed'){status('chatStatus','Connexion de l’appel échouée. Vérifie le réseau des deux appareils puis réessaie.',true);stopMedia()}}}
+function watchCallConnection(){if(!peerConnection)return;peerConnection.onconnectionstatechange=()=>{if(!peerConnection)return;const state=peerConnection.connectionState;if(state==='connected'){clearTimeout(connectTimer);$('callStatus').textContent='Appel connecté'}else if(state==='connecting')$('callStatus').textContent='Connexion à l’appel…';else if(state==='disconnected')$('callStatus').textContent='Connexion instable. Tentative de rétablissement…';else if(state==='failed'){status('chatStatus','Connexion de l’appel échouée. Vérifie le réseau des deux appareils puis réessaie.',true);stopMedia()}}}
 async function flushPendingRemoteIce(){if(!peerConnection?.remoteDescription)return;for(const candidate of pendingRemoteIce.splice(0)){try{await peerConnection.addIceCandidate(candidate)}catch(err){console.warn('Candidat ICE ignoré :',err?.message||err)}}}
 const callChannels=new Map();
+// Sonnerie : l'appelant répète l'invitation pour qu'un contact qui ouvre ZouChat la reçoive.
+let ringTimer=null,incomingTimer=null,toneTimer=null,connectTimer=null,toneContext=null;
+const RING_MS=45000;
+function beep(){
+ navigator.vibrate?.([400,200,400]);
+ try{toneContext??=new (window.AudioContext||window.webkitAudioContext)();void toneContext.resume();
+  const osc=toneContext.createOscillator(),gain=toneContext.createGain();osc.frequency.value=440;gain.gain.value=.12;
+  osc.connect(gain).connect(toneContext.destination);osc.start();osc.stop(toneContext.currentTime+.8)}catch{}}
+function startTone(){stopTone();beep();toneTimer=setInterval(beep,2000)}
+function stopTone(){clearInterval(toneTimer);toneTimer=null;navigator.vibrate?.(0)}
+function clearCallTimers(){
+ clearInterval(ringTimer);clearTimeout(incomingTimer);clearTimeout(connectTimer);ringTimer=incomingTimer=connectTimer=null;stopTone();
+ $('callPanel').classList.remove('connected')}
+function ringUntilAnswered(mode){
+ const started=Date.now(),id=callConversationId;
+ ringTimer=setInterval(()=>{
+  if(callConversationId!==id||!peerConnection||peerConnection.remoteDescription){clearInterval(ringTimer);return}
+  if(Date.now()-started>RING_MS){
+   void endCall();status('chatStatus','Pas de réponse. Ton contact doit avoir ZouChat ouvert pour recevoir l’appel.',true);return}
+  void callSignal('offer',{from:user.id,mode,description:peerConnection.localDescription}).catch(()=>{});
+ },3000)}
+function expectIncomingOffers(){
+ clearTimeout(incomingTimer);
+ // Plus d'invitation depuis 10 s : l'appelant a abandonné.
+ incomingTimer=setTimeout(()=>{if(pendingOffer&&!peerConnection)stopMedia()},10000)}
+function expectConnection(){
+ clearTimeout(connectTimer);
+ connectTimer=setTimeout(()=>{
+  if(peerConnection&&peerConnection.connectionState!=='connected'){
+   void endCall();status('chatStatus','La connexion n’a pas pu s’établir entre les deux réseaux'+(turnRelayAvailable?'. Réessaie.':' : le serveur relais (TURN) n’est pas encore configuré.'),true)}
+ },30000)}
+$('remoteVideo').addEventListener('playing',()=>$('callPanel').classList.add('connected'));
 const drafts=new Map();
 function closeCallChannels(){
  drafts.clear();if($('messageInput'))$('messageInput').value='';
@@ -352,9 +390,14 @@ function subscribeCall(id){
  const entry={channel,ready};callChannels.set(id,entry);
  channel
   .on('broadcast',{event:'offer'},async({payload})=>{
-   if(!user||!payload||typeof payload.from!=='string'||payload.from===user.id||callBusy)return;
+   if(!user||!payload||typeof payload.from!=='string'||payload.from===user.id)return;
+   if(callBusy){
+    // Invitation répétée : garder la plus récente et prolonger la sonnerie.
+    if(callConversationId===id&&pendingOffer?.from===payload.from&&!peerConnection){pendingOffer=payload;expectIncomingOffers()}
+    return}
    if(!payload.description||!['audio','video'].includes(payload.mode))return;
    pendingOffer=payload;pendingRemoteIce=[];callMode=payload.mode;callBusy=true;callConversationId=id;
+   expectIncomingOffers();
    if(activeConversation!==id)await openConversation(id,conversationLabel(id),{keepCall:true});
    else document.body.classList.add('chat-open');
    if(callConversationId!==id)return;
@@ -364,10 +407,11 @@ function subscribeCall(id){
    $('remoteVideo').classList.toggle('hidden',callMode!=='video');
    $('acceptCall').classList.remove('hidden');$('declineCall').classList.remove('hidden');
    $('hangupCall').classList.add('hidden');$('callPanel').classList.remove('hidden');
+   $('callName').textContent=conversationLabel(id);$('localVideo').classList.add('hidden');startTone();
   })
   .on('broadcast',{event:'answer'},async({payload})=>{
-   if(callConversationId===id&&payload?.from!==user?.id&&peerConnection&&payload?.description){
-    try{await peerConnection.setRemoteDescription(payload.description);await flushPendingRemoteIce()}
+   if(callConversationId===id&&payload?.from!==user?.id&&peerConnection?.signalingState==='have-local-offer'&&payload?.description){
+    try{clearInterval(ringTimer);expectConnection();await peerConnection.setRemoteDescription(payload.description);await flushPendingRemoteIce()}
     catch(err){console.warn('Réponse d’appel invalide :',err?.message||err)}
    }
   })
@@ -401,7 +445,7 @@ function setupCallChannel(id){
 }async function startCall(kind){
  if(!user||!activeConversation||callBusy)return;
  callBusy=true;callMode=kind;callConversationId=activeConversation;$('callPanel').classList.remove('hidden');
- $('callStatus').textContent='Préparation de l’appel…';$('hangupCall').classList.remove('hidden');
+ $('callStatus').textContent='Préparation de l’appel…';$('callName').textContent=conversationLabel(activeConversation);$('hangupCall').classList.remove('hidden');
  try{
   if(!navigator.mediaDevices?.getUserMedia||!window.RTCPeerConnection)throw Error('Appels disponibles uniquement sur navigateur compatible en HTTPS.');
   await setupCallChannel(activeConversation);
@@ -424,11 +468,13 @@ function setupCallChannel(id){
   $('remoteVideo').classList.toggle('hidden',kind!=='video');$('remoteAudio').classList.toggle('hidden',kind==='video');
   const offer=await peerConnection.createOffer();await peerConnection.setLocalDescription(offer);
   await callSignal('offer',{from:user.id,mode:kind,description:peerConnection.localDescription});
-  $('callStatus').textContent=turnRelayAvailable?'Appel en attente de réponse…':'Appel en attente… Le relais TURN n’est pas confirmé : certains réseaux peuvent empêcher la connexion.';
+  $('callStatus').textContent='Appel en cours… en attente de réponse';
+  ringUntilAnswered(kind);
  }catch(err){stopMedia();status('chatStatus','Appel impossible : '+err.message,true)}
 }async function acceptIncomingCall(){
  if(!pendingOffer||!callChannel)return;
  try{
+  clearTimeout(incomingTimer);stopTone();$('acceptCall').classList.add('hidden');
   const offer=pendingOffer;const mode=offer.mode;
   if(!offer.description||!['audio','video'].includes(mode))throw Error('Invitation d’appel invalide.');
   window.ZouChatAndroid?.setCallAudioMode?.(true);
@@ -449,7 +495,7 @@ function setupCallChannel(id){
   const answer=await peerConnection.createAnswer();await peerConnection.setLocalDescription(answer);
   await callSignal('answer',{from:user.id,description:peerConnection.localDescription});
   pendingOffer=null;$('acceptCall').classList.add('hidden');$('declineCall').classList.add('hidden');
-  $('hangupCall').classList.remove('hidden');$('callStatus').textContent='Connexion à l’appel…';
+  $('hangupCall').classList.remove('hidden');$('callStatus').textContent='Connexion à l’appel…';expectConnection();
  }catch(err){status('chatStatus','Réponse impossible : '+err.message,true);stopMedia()}
 }async function endCall(){try{if(callChannel)await callSignal('hangup',{from:user?.id})}catch{}finally{stopMedia()}}
 function setMode(next){mode=next;$('showLogin').classList.toggle('active',mode==='login');$('showSignup').classList.toggle('active',mode==='signup');$('usernameField').classList.toggle('hidden',mode!=='signup');$('username').required=mode==='signup';$('authSubmit').textContent=mode==='login'?'Se connecter':'Créer mon compte';$('password').autocomplete=mode==='login'?'current-password':'new-password';clearStatus('authStatus')}
