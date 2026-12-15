@@ -63,6 +63,29 @@ async function getGoogleAccessToken(account: { client_email: string; private_key
   return result.access_token as string;
 }
 
+
+// Retire les destinataires qui ont bloqué l'expéditeur (discussion privée) ou coupé le son de la discussion.
+// En cas d'erreur (tables pas encore créées), la liste n'est pas modifiée.
+async function allowedRecipients(admin: any, ids: string[], conversationId: string, senderId: string, forCall: boolean): Promise<string[]> {
+  try {
+    let out = [...ids];
+    const { data: conv } = await admin.from("conversations").select("is_group").eq("id", conversationId).maybeSingle();
+    if (conv && conv.is_group === false) {
+      const { data: blocks, error } = await admin.from("user_blocks").select("blocker_id").eq("blocked_id", senderId).in("blocker_id", out);
+      if (!error) { const b = new Set((blocks || []).map((r: any) => r.blocker_id)); out = out.filter((id) => !b.has(id)); }
+    }
+    if (!forCall && out.length) {
+      const { data: prefs, error } = await admin.from("conversation_prefs").select("user_id,muted_until")
+        .eq("conversation_id", conversationId).in("user_id", out);
+      if (!error) {
+        const muted = new Set((prefs || []).filter((r: any) => r.muted_until && new Date(r.muted_until).getTime() > Date.now()).map((r: any) => r.user_id));
+        out = out.filter((id) => !muted.has(id));
+      }
+    }
+    return out;
+  } catch { return ids; }
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
@@ -106,7 +129,7 @@ Deno.serve(async (req: Request) => {
     const { data: callRecipients } = await adminForCall
       .from("conversation_members").select("user_id")
       .eq("conversation_id", body.conversation_id).neq("user_id", userId);
-    const callRecipientIds = (callRecipients || []).map((row) => row.user_id);
+    const callRecipientIds = await allowedRecipients(adminForCall, (callRecipients || []).map((row) => row.user_id), body.conversation_id, userId, true);
     if (!callRecipientIds.length) return json({ sent: 0, reason: "No recipients" });
     const { data: callTokenRows } = await adminForCall
       .from("zouchat_push_tokens").select("fcm_token").in("user_id", callRecipientIds);
@@ -178,7 +201,7 @@ Deno.serve(async (req: Request) => {
     .eq("conversation_id", body.conversation_id)
     .neq("user_id", userId);
   if (membersError) return json({ error: "Could not load conversation recipients" }, 500);
-  const recipientIds = (recipients || []).map((row) => row.user_id);
+  const recipientIds = await allowedRecipients(admin, (recipients || []).map((row) => row.user_id), body.conversation_id, userId, false);
   if (!recipientIds.length) return json({ sent: 0, reason: "No recipients" });
 
   const { data: tokenRows, error: tokenError } = await admin
