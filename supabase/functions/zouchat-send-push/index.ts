@@ -91,8 +91,62 @@ Deno.serve(async (req: Request) => {
   if (banCheckError) return json({ error: "Could not verify account status" }, 503);
   if (isBanned === true) return json({ error: "Account is suspended" }, 403);
 
-  let body: { message_id?: string; conversation_id?: string };
+  let body: { message_id?: string; conversation_id?: string; kind?: string; mode?: string };
   try { body = await req.json(); } catch { return json({ error: "Invalid JSON body" }, 400); }
+  if (body.kind === "call") {
+    const mode = body.mode === "video" ? "video" : body.mode === "audio" ? "audio" : null;
+    if (!body.conversation_id || !mode) return json({ error: "conversation_id and mode are required" }, 400);
+    const adminForCall = createClient(supabaseUrl, serviceRoleKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: callerMembership } = await adminForCall
+      .from("conversation_members").select("user_id")
+      .eq("conversation_id", body.conversation_id).eq("user_id", userId).maybeSingle();
+    if (!callerMembership) return json({ error: "Not a conversation member" }, 403);
+    const { data: callRecipients } = await adminForCall
+      .from("conversation_members").select("user_id")
+      .eq("conversation_id", body.conversation_id).neq("user_id", userId);
+    const callRecipientIds = (callRecipients || []).map((row) => row.user_id);
+    if (!callRecipientIds.length) return json({ sent: 0, reason: "No recipients" });
+    const { data: callTokenRows } = await adminForCall
+      .from("zouchat_push_tokens").select("fcm_token").in("user_id", callRecipientIds);
+    const callTokens = [...new Set((callTokenRows || []).map((row) => row.fcm_token).filter(Boolean))];
+    if (!callTokens.length) return json({ sent: 0, reason: "Recipients have not enabled Android notifications" });
+    const { data: callerProfile } = await adminForCall
+      .from("profiles").select("username").eq("id", userId).maybeSingle();
+    const rawAccount = Deno.env.get("FIREBASE_SERVICE_ACCOUNT");
+    if (!rawAccount) return json({ error: "Firebase service account secret is not configured yet" }, 503);
+    let account: { project_id: string; client_email: string; private_key: string };
+    try { account = JSON.parse(rawAccount); } catch { return json({ error: "Invalid Firebase service account" }, 500); }
+    if (account.project_id !== PROJECT_ID) return json({ error: "Firebase service account does not match the ZouChat Firebase project" }, 500);
+    try {
+      const googleToken = await getGoogleAccessToken(account);
+      const results = await Promise.all(callTokens.map(async (token) => {
+        const response = await fetch(`https://fcm.googleapis.com/v1/projects/${PROJECT_ID}/messages:send`, {
+          method: "POST",
+          headers: { "Authorization": "Bearer " + googleToken, "Content-Type": "application/json" },
+          // Message de données uniquement : l'application Android affiche elle-même l'écran d'appel.
+          body: JSON.stringify({ message: {
+            token,
+            data: {
+              type: "call",
+              mode,
+              conversation_id: body.conversation_id!,
+              caller: (callerProfile?.username as string) || "Un contact",
+            },
+            android: { priority: "HIGH", ttl: "45s" },
+          } }),
+        });
+        if (response.ok) return true;
+        console.error("FCM call send failed", response.status, (await response.text()).slice(0, 300));
+        return false;
+      }));
+      return json({ sent: results.filter(Boolean).length, failed: results.filter((x) => !x).length });
+    } catch (error) {
+      console.error("Call push error", error);
+      return json({ error: "Notification service failed" }, 502);
+    }
+  }
   if (!body.message_id || !body.conversation_id) {
     return json({ error: "message_id and conversation_id are required" }, 400);
   }

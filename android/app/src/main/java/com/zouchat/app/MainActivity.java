@@ -37,6 +37,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class MainActivity extends Activity {
+    static final String EXTRA_INCOMING_CALL = "incoming_call";
     private static final String APP_URL = "https://zoumanasanogo224-tech.github.io/ZouChat-/";
     private static final String APP_HOST = "zoumanasanogo224-tech.github.io";
     private static final int FILE_CHOOSER_REQUEST = 4102;
@@ -63,6 +64,7 @@ public class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        showOverLockScreenForCall(getIntent());
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 4104);
         }
@@ -129,8 +131,32 @@ public class MainActivity extends Activity {
         webView.loadUrl(APP_URL + "?app_refresh=" + System.currentTimeMillis());
     }
 
+    // L'écran n'est affiché sur l'écran verrouillé que pour un appel entrant.
+    private void showOverLockScreenForCall(Intent intent) {
+        boolean incoming = intent != null && intent.hasExtra(EXTRA_INCOMING_CALL);
+        if (Build.VERSION.SDK_INT >= 27) {
+            setShowWhenLocked(incoming);
+            setTurnScreenOn(incoming);
+        } else if (incoming) {
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
+        }
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        showOverLockScreenForCall(intent);
+    }
+
+    @Override protected void onStop() {
+        if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(false); setTurnScreenOn(false); }
+        super.onStop();
+    }
+
     @Override protected void onResume() {
         super.onResume();
+        android.app.NotificationManager notifications = (android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        if (notifications != null) notifications.cancel(ZouChatMessagingService.CALL_NOTIFICATION_ID);
         activityResumed = true;
         // Reprend le contrôle d'un téléchargement même si Android a recréé l'activité.
         resumePendingUpdateInstall();

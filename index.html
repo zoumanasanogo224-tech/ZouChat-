@@ -470,6 +470,7 @@ function setupCallChannel(id){
   await callSignal('offer',{from:user.id,mode:kind,description:peerConnection.localDescription});
   $('callStatus').textContent='Appel en cours… en attente de réponse';
   ringUntilAnswered(kind);
+  void supabase.functions.invoke('zouchat-send-push',{body:{kind:'call',conversation_id:callConversationId,mode:kind}}).then(({data,error})=>{if(error||data?.error)console.warn('Sonnerie du contact non envoyée :',error?.message||data?.error)}).catch(()=>{});
  }catch(err){stopMedia();status('chatStatus','Appel impossible : '+err.message,true)}
 }async function acceptIncomingCall(){
  if(!pendingOffer||!callChannel)return;
