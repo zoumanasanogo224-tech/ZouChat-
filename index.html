@@ -159,6 +159,39 @@ button.icon-btn,body[data-theme="dark"] button.icon-btn{background:transparent;c
 .msg.pending{opacity:.72}
 .pending-tick{margin-left:4px}
 .load-older{display:block;margin:6px auto 10px;padding:6px 14px;border-radius:16px;border:0;background:rgba(79,70,229,.12);color:#4f46e5;font:600 12px system-ui,sans-serif;cursor:pointer}
+
+.st-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.st-ring{width:56px;height:56px;flex:0 0 56px;border-radius:50%;padding:3px;display:grid;place-items:center}
+.st-ring-in{width:100%;height:100%;border-radius:50%;background:var(--card);padding:2px;display:grid;place-items:center;overflow:hidden}
+.st-ring-in>*{width:100%;height:100%;border-radius:50%;object-fit:cover;font-size:18px}
+.st-copy{flex:1;min-width:0}.st-copy b,.st-copy span{display:block}.st-copy span{font-size:12px;color:var(--muted)}
+.st-add{border:0;background:var(--brand);color:#fff;width:34px;height:34px;border-radius:50%;font-size:20px;line-height:1;padding:0;cursor:pointer}
+.st-h{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:16px 0 2px}
+.st-privacy{width:100%;margin-top:18px}
+.st-ov,.sv{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;color:#fff;background:#111;padding-top:env(safe-area-inset-top)}
+.st-top{display:flex;justify-content:space-between;align-items:center;padding:10px 12px}
+.st-top button,.sv-head button{background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:50%;width:40px;height:40px;font-size:18px;padding:0;cursor:pointer}
+.st-text{flex:1;background:transparent!important;border:0!important;color:#fff;text-align:center;font-size:26px;font-weight:600;resize:none;display:flex;padding:24px;margin:0;outline:0}
+.st-text::placeholder{color:rgba(255,255,255,.6)}
+.st-media{flex:1;min-height:0;display:grid;place-items:center;background:#000}.st-media>*{max-width:100%;max-height:100%}
+.st-bottom{display:flex;gap:8px;align-items:center;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:rgba(0,0,0,.35)}
+.st-bottom input{margin:0;flex:1;background:rgba(255,255,255,.12);color:#fff;border-color:transparent}
+.st-send{border:0;background:var(--brand);color:#fff;width:46px;height:46px;border-radius:50%;font-size:20px;cursor:pointer;padding:0}
+.sv{background:#000}
+.sv-bars{display:flex;gap:4px;padding:8px 10px 4px}.sv-bar{flex:1;height:3px;background:rgba(255,255,255,.35);border-radius:2px;overflow:hidden}.sv-bar i{display:block;height:100%;width:0;background:#fff}
+.sv-head{display:flex;align-items:center;gap:10px;padding:4px 10px}.sv-head .who{flex:1;min-width:0}.sv-head .who b,.sv-head .who small{display:block}.sv-head .who small{opacity:.75;font-size:12px}
+.sv-head .avatar{width:38px;height:38px;flex:0 0 38px}
+.sv-stage{flex:1;min-height:0;position:relative;display:grid;place-items:center;touch-action:manipulation;user-select:none}
+.sv-stage img,.sv-stage video{max-width:100%;max-height:100%;object-fit:contain;pointer-events:none}
+.sv-text{position:absolute;inset:0;display:grid;place-items:center;padding:28px;text-align:center;font-size:26px;font-weight:600;overflow-wrap:anywhere}
+.sv-cap{position:absolute;left:0;right:0;bottom:0;padding:14px 18px;background:linear-gradient(transparent,rgba(0,0,0,.7));text-align:center;overflow-wrap:anywhere}
+.sv-msg{opacity:.8}
+.sv-foot{padding:8px 12px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;justify-content:center}
+.sv-foot input{margin:0;flex:1;background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.25)}
+.sv-views{background:transparent;color:#fff;border:0;font-size:15px;cursor:pointer}
+.sv-toast{position:absolute;left:50%;bottom:90px;transform:translateX(-50%);background:rgba(255,255,255,.92);color:#111;padding:8px 14px;border-radius:16px;font-size:13px}
+.st-list-row{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.st-list-row label{display:flex;gap:10px;align-items:center;margin:0;font-size:15px;color:var(--text)}.st-list-row input{width:auto;margin:0}
 </style></head><body><div id="offlineBar" class="offline-bar hidden" role="status">Hors ligne — tes messages partiront dès le retour du réseau</div><div class="wrap"><header class="top"><div class="brand">Zou<b>Chat</b></div></header>
 <section id="authScreen" class="screen hidden"><div class="panel"><h2>Bienvenue sur ZouChat</h2><div class="tabs"><button id="showLogin" class="active">Connexion</button><button id="showSignup">Créer un compte</button></div><form id="authForm"><div id="usernameField" class="hidden"><label>Nom d’utilisateur (sans espaces)</label><input id="username" minlength="3" maxlength="24" pattern="[A-Za-z0-9_.-]{3,24}" placeholder="ex. zou_user" autocomplete="username"></div><label>Adresse e-mail</label><input id="email" type="email" required autocomplete="email" placeholder="toi@example.com"><label>Mot de passe (8 caractères minimum)</label><input id="password" type="password" required minlength="8" autocomplete="current-password" placeholder="••••••••"><button id="authSubmit" type="submit" style="width:100%">Se connecter</button></form><div id="authStatus" class="status hidden"></div><a id="banContact" class="hidden" href="mailto:pdgzou6@gmail.com?subject=Demande%20de%20r%C3%A9examen%20du%20bannissement%20ZouChat" style="display:block;margin-top:10px;padding:12px;text-align:center;border-radius:12px;background:#e7f1ef;color:#075e54;font-weight:700;text-decoration:none">✉️ Contacter l’administrateur par e-mail</a><button id="resendConfirmation" type="button" class="secondary hidden" style="width:100%;margin-top:8px">Renvoyer l’e-mail de confirmation</button><p class="hint">La confirmation de l’adresse e-mail dépend des réglages de ton projet Supabase. Utilise une adresse à laquelle tu as accès.</p></div></section>
 <section id="appScreen" class="hidden"><div class="grid"><aside class="sidebar" data-tab="chats"><div class="views">
@@ -177,7 +210,7 @@ button.icon-btn,body[data-theme="dark"] button.icon-btn{background:transparent;c
 <div class="zc-filter-strip" role="group" aria-label="Filtres"><button type="button" class="zc-filter active" data-filter="all">Toutes</button><button type="button" class="zc-filter" data-filter="unread">Non lues</button><button type="button" class="zc-filter" data-filter="groups">Groupes</button></div>
 <div id="groupCreatePanel" class="panel group-panel hidden"><b>Nouveau groupe</b><label for="groupTitleInput">Nom du groupe</label><input id="groupTitleInput" maxlength="60" placeholder="Ex. Les amis"><label for="groupDescriptionInput">Description (facultatif)</label><textarea id="groupDescriptionInput" maxlength="500" rows="2" placeholder="De quoi parle ce groupe ?"></textarea><label for="groupMembersInput">Noms d’utilisateur exacts (séparés par des virgules)</label><textarea id="groupMembersInput" rows="3" placeholder="@ami1, ami2, ami3"></textarea><div id="groupCreateStatus" class="status hidden"></div><div class="group-actions"><button id="submitCreateGroup" type="button">Créer</button><button id="cancelCreateGroup" type="button" class="secondary">Annuler</button></div></div><button id="guardianContact" type="button" class="conversation-row hidden" style="margin-bottom:6px"><span class="conversation-avatar" style="display:grid;place-items:center;background:#d7eee8;font-size:25px">🤖</span><span class="conversation-content"><span class="conversation-topline"><span class="conversation-title">ZouChat Evolution</span><span class="conversation-time">IA</span></span><span class="conversation-preview">Analyse les bugs et prépare des améliorations</span></span></button><div id="conversationList"></div>
 </div>
-<div class="view" data-view="actus"><h2 class="view-title">Statuts</h2><section class="status-section" aria-label="Statuts"><div class="status-section-head"><button id="refreshStatuses" type="button" class="secondary status-refresh">Actualiser</button></div><form id="statusForm"><input id="statusText" maxlength="500" placeholder="Partager un statut (24 h)…" aria-label="Texte du statut"><button type="submit">Publier</button></form><div id="statusFeedback" class="tiny"></div><div id="statusesList" class="statuses-list"><span class="tiny">Les statuts disparaissent après 24 heures.</span></div></section></div>
+<div class="view" data-view="actus"><h2 class="view-title">Statuts</h2><section class="status-section" aria-label="Statuts"><div id="statusesList" class="statuses-list"><span class="tiny">Chargement…</span></div><button id="statusPrivacyBtn" type="button" class="secondary st-privacy">🔒 Confidentialité des statuts</button><div id="statusFeedback" class="tiny"></div><input id="statusFile" type="file" accept="image/*,video/*" hidden></section></div>
 <div class="view" data-view="profile"><h2 class="view-title">Profil</h2><div class="profile-body">
 <p>Connecté en tant que <b id="myUsername"></b></p>
 <div class="profile-tools"><img id="myAvatar" class="avatar" alt="Photo de profil" hidden><div><input id="avatarInput" type="file" accept="image/*" class="hidden"><label for="avatarInput" class="attach-btn">📷 Changer la photo</label><p class="hint">JPG, PNG, WebP ou GIF · 5 Mo maximum</p><div id="avatarStatus" class="status hidden"></div></div></div>
@@ -902,8 +935,164 @@ $('composer').addEventListener('submit',e=>{e.preventDefault();const content=$('
  const local={...row,created_at:new Date().toISOString()};$('messages').querySelector('.empty')?.remove();addMessage(local);zcMarkPending(row.id,true);$('messages').scrollTop=$('messages').scrollHeight;
  void zcSend(row,local,false);$('messageInput').focus()});
 function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-async function loadStatuses(){const list=$('statusesList');if(!user||!supabase||!list)return;try{const {data,error}=await supabase.from('zouchat_statuses').select('id,user_id,content,created_at,expires_at').gt('expires_at',new Date().toISOString()).order('created_at',{ascending:false}).limit(80);if(error)throw error;const rows=data||[];const ids=[...new Set(rows.map(x=>x.user_id))];let names={};if(ids.length){const pr=await supabase.from('profiles').select('id,username').in('id',ids);(pr.data||[]).forEach(p=>names[p.id]=p.username)}list.replaceChildren();if(!rows.length){list.innerHTML='<span class="tiny">Aucun statut récent pour le moment.</span>';return}for(const row of rows){const entry=document.createElement('div');entry.className='status-entry';const dot=document.createElement('div');dot.className='status-dot';dot.textContent=row.user_id===user.id?'🟢':'◉';const copy=document.createElement('div');copy.className='status-copy';const name=document.createElement('b');name.textContent=row.user_id===user.id?'Mon statut':'@'+(names[row.user_id]||'Utilisateur');const content=document.createElement('span');content.textContent=row.content;const time=document.createElement('time');time.textContent=new Date(row.created_at).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});copy.append(name,content,time);entry.append(dot,copy);if(row.user_id===user.id){const del=document.createElement('button');del.type='button';del.className='secondary';del.textContent='Supprimer';del.style.padding='7px';del.onclick=async()=>{del.disabled=true;const {error}=await supabase.from('zouchat_statuses').delete().eq('id',row.id).eq('user_id',user.id);if(error){$('statusFeedback').textContent='Suppression impossible : '+error.message;del.disabled=false}else void loadStatuses()};entry.append(del)}else{entry.tabIndex=0;entry.role='button';entry.title='Appuie pour répondre en ouvrant une discussion';entry.onclick=()=>{$('userSearch').value='@'+(names[row.user_id]||'');$('userSearch').dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('[data-zc-tab="chats"]').click();
-$('userSearch').scrollIntoView({behavior:'smooth',block:'center'})}}list.append(entry)}}catch(err){list.innerHTML='<span class="tiny">Active les statuts en exécutant le fichier supabase_status_read_receipts.sql dans Supabase. '+String(err.message||err)+'</span>'}}$('statusForm').addEventListener('submit',async e=>{e.preventDefault();const content=$('statusText').value.trim();if(!content||!user)return;const btn=$('statusForm').querySelector('button');btn.disabled=true;$('statusFeedback').textContent='Publication…';try{const {error}=await supabase.from('zouchat_statuses').insert({user_id:user.id,content});if(error)throw error;$('statusText').value='';$('statusFeedback').textContent='Statut publié pendant 24 heures.';await loadStatuses()}catch(err){$('statusFeedback').textContent='Publication impossible : '+err.message+' — exécute la migration SQL des statuts dans Supabase.'}finally{btn.disabled=false}});$('refreshStatuses').addEventListener('click',()=>void loadStatuses());
+/* ===== Statuts façon WhatsApp : texte, photo, vidéo ; 24 h ; contacts seulement ===== */
+const ST_COLORS=['#4f46e5','#0f766e','#b45309','#be185d','#1d4ed8','#6d28d9','#374151','#15803d'];
+const ST_TYPES=['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm','video/quicktime'];
+const stSigned=new Map();let statusGroups=[],stViews=new Map(),stSeen=new Set(),stLoading=false;
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function stAlive(r){return new Date(r.expires_at).getTime()>Date.now()}
+function stTime(v){const d=new Date(v),n=new Date(),y=new Date(n);y.setDate(n.getDate()-1);const t=d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});return d.toDateString()===n.toDateString()?'Aujourd’hui, '+t:d.toDateString()===y.toDateString()?'Hier, '+t:d.toLocaleDateString('fr-FR')+', '+t}
+function stRing(flags){if(!flags.length)return 'transparent';const n=flags.length,arc=360/n,gap=n>1?6:0,parts=[];for(let i=0;i<n;i++){const c=flags[i]?'#9ca3af':'var(--accent)',a=i*arc+gap/2,b=(i+1)*arc-gap/2;if(gap)parts.push('transparent '+(i*arc)+'deg '+a+'deg');parts.push(c+' '+a+'deg '+b+'deg');if(gap)parts.push('transparent '+b+'deg '+((i+1)*arc)+'deg')}return 'conic-gradient('+parts.join(',')+')'}
+async function stMediaUrl(path){const c=stSigned.get(path);if(c&&c.exp>Date.now())return c.url;const {data,error}=await supabase.storage.from('zouchat-status').createSignedUrl(path,3600);if(error)throw error;stSigned.set(path,{url:data.signedUrl,exp:Date.now()+3000000});return data.signedUrl}
+async function loadStatuses(){
+ const box=$('statusesList');if(!user||!supabase||!box||stLoading)return;stLoading=true;
+ try{
+  const {data,error}=await supabase.from('zouchat_statuses').select('id,user_id,content,created_at,expires_at,kind,media_path,bg').order('created_at',{ascending:true}).limit(400);
+  if(error)throw error;
+  const all=data||[],expiredOwn=all.filter(r=>r.user_id===user.id&&!stAlive(r));
+  if(expiredOwn.length){const paths=expiredOwn.map(r=>r.media_path).filter(Boolean);if(paths.length)void supabase.storage.from('zouchat-status').remove(paths);void supabase.from('zouchat_statuses').delete().in('id',expiredOwn.map(r=>r.id)).eq('user_id',user.id)}
+  const rows=all.filter(stAlive),others=rows.filter(r=>r.user_id!==user.id),mine=rows.filter(r=>r.user_id===user.id);
+  stSeen=new Set();stViews=new Map();
+  if(others.length){const v=await supabase.from('zouchat_status_views').select('status_id').eq('viewer_id',user.id).in('status_id',others.map(r=>r.id));(v.data||[]).forEach(x=>stSeen.add(x.status_id))}
+  if(mine.length){const v=await supabase.from('zouchat_status_views').select('status_id,viewer_id,viewed_at').in('status_id',mine.map(r=>r.id));for(const x of v.data||[]){if(!stViews.has(x.status_id))stViews.set(x.status_id,[]);stViews.get(x.status_id).push(x)}}
+  const need=[...new Set(others.map(r=>r.user_id))].filter(id=>!profilesById[id]);
+  if(need.length){const pr=await supabase.from('profiles').select('id,username,avatar_path').in('id',need);(pr.data||[]).forEach(p=>{profilesById[p.id]=p.username;avatarById[p.id]=p.avatar_path})}
+  const groups=new Map();for(const r of rows){if(!groups.has(r.user_id))groups.set(r.user_id,{user_id:r.user_id,items:[]});groups.get(r.user_id).items.push(r)}
+  statusGroups=[...groups.values()];renderStatuses();
+ }catch(err){
+  if(isNetworkError(err)&&statusGroups.length)return;
+  box.replaceChildren(el('span','tiny',isNetworkError(err)?'Statuts indisponibles hors ligne.':'Pour activer les statuts, exécute le script SQL « statuts » dans Supabase. ('+(err.message||err)+')'))
+ }finally{stLoading=false}
+}
+function stRow(group,me){
+ const items=group?.items||[],name=me?(profile?.username||''):(profilesById[group.user_id]||'Utilisateur'),path=me?profile?.avatar_path:avatarById[group.user_id];
+ const row=el('div','st-row');row.setAttribute('role','button');row.tabIndex=0;
+ const ring=el('div','st-ring');ring.style.background=stRing(items.map(i=>me||stSeen.has(i.id)));const inner=el('div','st-ring-in');inner.append(makeAvatar(name,path));ring.append(inner);
+ const copy=el('div','st-copy');copy.append(el('b','',me?'Mon statut':'@'+name));
+ copy.append(el('span','',items.length?(me&&items.length>1?items.length+' statuts · ':'')+stTime(items[items.length-1].created_at):(me?'Appuie pour ajouter un statut':'')));
+ row.append(ring,copy);
+ const open=()=>{if(items.length){const first=me?0:Math.max(0,items.findIndex(i=>!stSeen.has(i.id)));openStatusViewer(group,first)}else if(me)openAddSheet()};
+ row.onclick=open;row.onkeydown=e=>{if(e.key==='Enter')open()};
+ if(me&&items.length){const add=el('button','st-add','+');add.type='button';add.setAttribute('aria-label','Ajouter un statut');add.onclick=e=>{e.stopPropagation();openAddSheet()};row.append(add)}
+ return row}
+function renderStatuses(){
+ const box=$('statusesList');box.replaceChildren();
+ box.append(stRow(statusGroups.find(g=>g.user_id===user.id),true));
+ const others=statusGroups.filter(g=>g.user_id!==user.id),last=g=>new Date(g.items[g.items.length-1].created_at).getTime();
+ const unseen=others.filter(g=>g.items.some(i=>!stSeen.has(i.id))).sort((a,b)=>last(b)-last(a)),seen=others.filter(g=>g.items.every(i=>stSeen.has(i.id))).sort((a,b)=>last(b)-last(a));
+ if(unseen.length){box.append(el('div','st-h','Mises à jour récentes'));unseen.forEach(g=>box.append(stRow(g,false)))}
+ if(seen.length){box.append(el('div','st-h','Vus'));seen.forEach(g=>box.append(stRow(g,false)))}
+ if(!others.length)box.append(el('p','tiny','Les statuts de tes contacts apparaîtront ici. Ils disparaissent après 24 heures.'))}
+function openAddSheet(){
+ if(document.querySelector('.sheet'))return;const sheet=el('div','sheet'),panel=el('div','sheet-box');sheet.append(panel);const close=()=>sheet.remove();
+ const add=(label,cls,run)=>{const b=el('button',cls,label);b.type='button';b.onclick=()=>{close();run()};panel.append(b)};
+ add('✏️ Statut texte','',()=>openStatusComposer('text'));add('🖼️ Photo ou vidéo','',()=>$('statusFile').click());add('Annuler','secondary',()=>{});
+ sheet.addEventListener('click',e=>{if(e.target===sheet)close()});document.body.append(sheet)}
+$('statusFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(!ST_TYPES.includes(f.type)){$('statusFeedback').textContent='Format non pris en charge (photo JPG/PNG/WebP/GIF ou vidéo MP4/WebM).';return}$('statusFeedback').textContent='';openStatusComposer('media',f)});
+async function shrinkImage(file){try{if(file.type==='image/gif')return null;const bmp=await createImageBitmap(file,{imageOrientation:'from-image'});const k=Math.min(1,1280/Math.max(bmp.width,bmp.height)),w=Math.round(bmp.width*k),h=Math.round(bmp.height*k);const cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.getContext('2d').drawImage(bmp,0,0,w,h);return await new Promise(r=>cv.toBlob(r,'image/jpeg',.82))}catch{return null}}
+function openStatusComposer(kind,file){
+ if(document.querySelector('.st-ov'))return;
+ const ov=el('div','st-ov'),top=el('div','st-top'),closeB=el('button','','✕'),bottom=el('div','st-bottom'),send=el('button','st-send','➤');closeB.type='button';send.type='button';
+ let bgIdx=0,objUrl=null,busy=false,input,okMedia=true;const close=()=>{if(objUrl)URL.revokeObjectURL(objUrl);ov.remove()};closeB.onclick=close;top.append(closeB);
+ const msg=el('span','tiny');msg.style.color='#fff';
+ if(kind==='text'){ov.style.background=ST_COLORS[0];const pal=el('button','','🎨');pal.type='button';pal.setAttribute('aria-label','Changer la couleur');pal.onclick=()=>{bgIdx=(bgIdx+1)%ST_COLORS.length;ov.style.background=ST_COLORS[bgIdx]};top.append(pal);
+  input=el('textarea','st-text');input.maxLength=500;input.placeholder='Écris un statut';ov.append(top,input);bottom.append(msg,send);ov.append(bottom);setTimeout(()=>input.focus(),50)}
+ else{objUrl=URL.createObjectURL(file);const media=el('div','st-media');let node;
+  if(file.type.startsWith('video/')){node=document.createElement('video');node.src=objUrl;node.controls=true;node.playsInline=true;node.muted=true;node.onloadedmetadata=()=>{if(node.duration>30.5){okMedia=false;msg.textContent='Vidéo trop longue : 30 secondes maximum.'}}}
+  else{node=document.createElement('img');node.src=objUrl;node.alt=''}
+  media.append(node);input=el('input','');input.maxLength=500;input.placeholder='Ajouter une légende…';ov.append(top,media);bottom.append(input,send);ov.append(bottom);ov.append(msg)}
+ send.onclick=async()=>{
+  if(busy)return;const text=input.value.trim();
+  if(kind==='text'&&!text){msg.textContent='Écris quelque chose.';return}
+  if(!okMedia)return;if(!navigator.onLine){msg.textContent='Pas de connexion : réessaie quand le réseau revient.';return}
+  busy=true;send.disabled=true;msg.textContent='Publication…';let path=null;
+  try{let row;
+   if(kind==='text')row={user_id:user.id,content:text,kind:'text',bg:ST_COLORS[bgIdx]};
+   else{const isImg=file.type.startsWith('image/');let blob=file,ext=safeExt(file),type=file.type;
+    if(isImg){const sm=await shrinkImage(file);if(sm){blob=sm;ext='jpg';type='image/jpeg'}}
+    if(blob.size>(isImg?12:50)*1024*1024)throw Error('Fichier trop volumineux.');
+    path=user.id+'/'+crypto.randomUUID()+'.'+ext;
+    const up=await supabase.storage.from('zouchat-status').upload(path,blob,{contentType:type,upsert:false});if(up.error)throw up.error;
+    row={user_id:user.id,content:text,kind:isImg?'image':'video',media_path:path}}
+   const {error}=await supabase.from('zouchat_statuses').insert(row);if(error)throw error;
+   close();$('statusFeedback').textContent='Statut publié pendant 24 heures.';await loadStatuses()}
+  catch(err){if(path)void supabase.storage.from('zouchat-status').remove([path]);msg.textContent='Publication impossible : '+(err.message||'erreur')+(/kind|column|zouchat-status|bucket/i.test(String(err.message))?' — exécute le script SQL des statuts.':'');busy=false;send.disabled=false}};
+ document.body.append(ov)}
+function openStatusViewer(group,start=0){
+ if(document.querySelector('.sv'))return;
+ const own=group.user_id===user.id,items=group.items;let idx=0,raf=0,elapsed=0,last=null,paused=false,ready=false,vid=null,token=0,closed=false;const DUR=5000;
+ const root=el('div','sv'),bars=el('div','sv-bars'),head=el('div','sv-head'),stage=el('div','sv-stage'),foot=el('div','sv-foot');
+ const fills=items.map(()=>{const b=el('div','sv-bar'),i=document.createElement('i');b.append(i);bars.append(b);return i});
+ const name=own?(profile?.username||''):(profilesById[group.user_id]||'Utilisateur');
+ const av=makeAvatar(name,own?profile?.avatar_path:avatarById[group.user_id]);av.classList.add('avatar');
+ const who=el('div','who'),whoName=el('b','',own?'Mon statut':'@'+name),whoTime=el('small');who.append(whoName,whoTime);head.append(av,who);
+ const closeB=el('button','','✕');closeB.type='button';closeB.setAttribute('aria-label','Fermer');
+ let delB=null;if(own){delB=el('button','','🗑');delB.type='button';delB.setAttribute('aria-label','Supprimer ce statut');head.append(delB)}head.append(closeB);
+ root.append(bars,head,stage,foot);
+ const toast=t=>{root.querySelector('.sv-toast')?.remove();const x=el('div','sv-toast',t);root.append(x);setTimeout(()=>x.remove(),2200)};
+ const setPaused=p=>{paused=p;if(vid){if(p)vid.pause();else vid.play().catch(()=>{})}};
+ const close=()=>{if(closed)return;closed=true;cancelAnimationFrame(raf);vid?.pause();document.removeEventListener('keydown',onKey);root.remove();void loadStatuses()};
+ const onKey=e=>{if(e.key==='Escape')close();else if(e.key==='ArrowRight')next();else if(e.key==='ArrowLeft')prev()};
+ const next=()=>{if(idx<items.length-1)show(idx+1);else close()};
+ const prev=()=>show(Math.max(0,idx-1));
+ const loop=ts=>{if(closed)return;if(last==null)last=ts;const dt=ts-last;last=ts;let p=0;
+  if(vid){p=vid.duration?vid.currentTime/vid.duration:0}else if(ready&&!paused){elapsed+=dt;p=elapsed/DUR;if(p>=1){fills[idx].style.width='100%';next();return}}else p=elapsed/DUR;
+  fills[idx].style.width=Math.min(100,p*100)+'%';raf=requestAnimationFrame(loop)};
+ async function show(i){
+  cancelAnimationFrame(raf);const my=++token;idx=i;elapsed=0;last=null;ready=false;vid=null;stage.replaceChildren();
+  fills.forEach((f,k)=>f.style.width=k<i?'100%':'0%');
+  const it=items[i];whoTime.textContent=stTime(it.created_at);
+  if(!own&&!stSeen.has(it.id)){stSeen.add(it.id);void supabase.from('zouchat_status_views').upsert({status_id:it.id,viewer_id:user.id},{onConflict:'status_id,viewer_id',ignoreDuplicates:true})}
+  if(own)viewsBtn.textContent='👁 '+(stViews.get(it.id)||[]).length;
+  if(it.kind==='text'){const t=el('div','sv-text',it.content);t.style.background=it.bg||ST_COLORS[0];stage.append(t);ready=true}
+  else{const holder=el('div','sv-msg','Chargement…');stage.append(holder);
+   try{const url=await stMediaUrl(it.media_path);if(my!==token||closed)return;stage.replaceChildren();
+    if(it.kind==='image'){const im=document.createElement('img');im.alt='';im.onload=()=>{ready=true};im.onerror=()=>{stage.replaceChildren(el('div','sv-msg','Image indisponible'));ready=true};im.src=url;stage.append(im)}
+    else{const v=document.createElement('video');v.playsInline=true;v.autoplay=true;v.onended=next;v.onerror=()=>{stage.replaceChildren(el('div','sv-msg','Vidéo indisponible'));vid=null;ready=true};v.src=url;vid=v;stage.append(v);if(paused)v.pause()}
+    if(it.content)stage.append(el('div','sv-cap',it.content))}
+   catch(err){if(my!==token||closed)return;stage.replaceChildren(el('div','sv-msg','Média indisponible (hors ligne ?)'));ready=true}}
+  raf=requestAnimationFrame(loop);
+  const nx=items[i+1];if(nx?.media_path)void stMediaUrl(nx.media_path).catch(()=>{})}
+ let downAt=0,holdT=null;
+ stage.addEventListener('pointerdown',()=>{downAt=Date.now();holdT=setTimeout(()=>setPaused(true),220)});
+ const rel=e=>{clearTimeout(holdT);const wasHold=Date.now()-downAt>=220;if(paused&&wasHold){setPaused(false);return}if(e.type==='pointerup'&&!wasHold){const r=stage.getBoundingClientRect();(e.clientX-r.left<r.width*0.3)?prev():next()}};
+ stage.addEventListener('pointerup',rel);stage.addEventListener('pointercancel',rel);
+ closeB.onclick=close;document.addEventListener('keydown',onKey);
+ let viewsBtn=null;
+ if(own){viewsBtn=el('button','sv-views','👁 0');viewsBtn.type='button';foot.append(viewsBtn);
+  viewsBtn.onclick=()=>openViewers(items[idx],setPaused);
+  delB.onclick=async()=>{if(!confirm('Supprimer ce statut ?'))return;const it=items[idx];delB.disabled=true;const {error}=await supabase.from('zouchat_statuses').delete().eq('id',it.id).eq('user_id',user.id);if(error){toast('Suppression impossible');delB.disabled=false;return}if(it.media_path)void supabase.storage.from('zouchat-status').remove([it.media_path]);close()}}
+ else{const form=el('form','sv-reply');form.style.cssText='display:flex;gap:8px;width:100%';const inp=document.createElement('input');inp.placeholder='Répondre…';inp.maxLength=500;inp.autocomplete='off';const sb=el('button','st-send','➤');sb.type='submit';form.append(inp,sb);foot.append(form);
+  inp.addEventListener('focus',()=>setPaused(true));inp.addEventListener('blur',()=>setPaused(false));
+  form.addEventListener('submit',async e=>{e.preventDefault();const text=inp.value.trim();if(!text)return;const it=items[idx];
+   const conv=conversationRows.find(c=>!c.is_group&&(conversationMembersById[c.id]||[]).some(m=>m.user_id===group.user_id));if(!conv){toast('Discussion introuvable');return}
+   const snip=it.kind==='text'?it.content.slice(0,60):it.kind==='image'?'📷 Photo':'🎥 Vidéo';sb.disabled=true;
+   const {data,error}=await supabase.from('messages').insert({conversation_id:conv.id,sender_id:user.id,content:'↩️ Statut « '+snip+' »\n'+text}).select('id').single();sb.disabled=false;
+   if(error){toast('Envoi impossible : '+error.message);return}inp.value='';inp.blur();toast('Réponse envoyée ✓');void sendPushForMessage(data.id,conv.id);void loadConversations()})}
+ document.body.append(root);show(Math.min(start,items.length-1))}
+async function openViewers(it,setPaused){
+ setPaused(true);const sheet=el('div','sheet'),panel=el('div','sheet-box');sheet.style.zIndex=50;sheet.append(panel);panel.append(el('b','','Vu par'));const listBox=el('div');panel.append(listBox);const done=el('button','secondary','Fermer');done.type='button';panel.append(done);
+ const close=()=>{sheet.remove();setPaused(false)};done.onclick=close;sheet.addEventListener('click',e=>{if(e.target===sheet)close()});document.body.append(sheet);listBox.textContent='Chargement…';
+ const {data,error}=await supabase.from('zouchat_status_views').select('viewer_id,viewed_at').eq('status_id',it.id).order('viewed_at',{ascending:false});
+ if(error){listBox.textContent='Impossible de charger : '+error.message;return}
+ const rows=data||[];stViews.set(it.id,rows);const need=rows.map(r=>r.viewer_id).filter(id=>!profilesById[id]);
+ if(need.length){const pr=await supabase.from('profiles').select('id,username,avatar_path').in('id',need);(pr.data||[]).forEach(p=>{profilesById[p.id]=p.username;avatarById[p.id]=p.avatar_path})}
+ listBox.replaceChildren();if(!rows.length){listBox.append(el('p','tiny','Personne n’a encore vu ce statut.'));return}
+ for(const r of rows){const line=el('div','st-list-row');line.append(el('span','','@'+(profilesById[r.viewer_id]||'Utilisateur')),el('span','tiny',stTime(r.viewed_at)));listBox.append(line)}}
+async function openStatusPrivacy(){
+ if(document.querySelector('.sheet'))return;const sheet=el('div','sheet'),panel=el('div','sheet-box');sheet.append(panel);
+ panel.append(el('b','','Confidentialité des statuts'),el('p','tiny','Tes statuts sont visibles uniquement par tes contacts, c’est-à-dire les personnes avec qui tu as une discussion privée. Coche ceux à qui tu veux les cacher.'));
+ const listBox=el('div');panel.append(listBox);const done=el('button','secondary','Fermer');done.type='button';panel.append(done);done.onclick=()=>sheet.remove();sheet.addEventListener('click',e=>{if(e.target===sheet)sheet.remove()});document.body.append(sheet);
+ const r=await supabase.from('zouchat_status_hidden').select('hidden_user_id').eq('owner_id',user.id);
+ if(r.error){listBox.textContent='Exécute d’abord le script SQL des statuts dans Supabase.';return}
+ const hidden=new Set((r.data||[]).map(x=>x.hidden_user_id));
+ const contacts=[...new Set(conversationRows.filter(c=>!c.is_group).map(c=>(conversationMembersById[c.id]||[]).find(m=>m.user_id!==user.id)?.user_id).filter(Boolean))];
+ if(!contacts.length){listBox.append(el('p','tiny','Aucun contact pour le moment.'));return}
+ for(const id of contacts){const line=el('div','st-list-row'),lab=document.createElement('label'),cb=document.createElement('input');cb.type='checkbox';cb.checked=hidden.has(id);lab.append(cb,document.createTextNode('@'+(profilesById[id]||'Utilisateur')));line.append(lab);listBox.append(line);
+  cb.onchange=async()=>{cb.disabled=true;const q=cb.checked?await supabase.from('zouchat_status_hidden').insert({owner_id:user.id,hidden_user_id:id}):await supabase.from('zouchat_status_hidden').delete().eq('owner_id',user.id).eq('hidden_user_id',id);if(q.error)cb.checked=!cb.checked;cb.disabled=false}}}
+$('statusPrivacyBtn').addEventListener('click',()=>void openStatusPrivacy());
+document.querySelectorAll('[data-zc-tab="actus"]').forEach(b=>b.addEventListener('click',()=>void loadStatuses()));
+setInterval(()=>{if(!document.hidden&&user&&document.querySelector('.view.active[data-view="actus"]')&&!document.querySelector('.sv'))void loadStatuses()},60000);
 async function guardianRequest(action,extra={}){
   if(!supabase||!user)throw new Error('Connecte-toi d’abord.');
   const {data,error}=await supabase.auth.getSession();
