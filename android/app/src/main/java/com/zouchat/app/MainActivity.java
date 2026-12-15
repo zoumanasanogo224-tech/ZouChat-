@@ -77,7 +77,7 @@ public class MainActivity extends Activity {
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setDatabaseEnabled(true);
-        settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
+        settings.setCacheMode(WebSettings.LOAD_DEFAULT);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(true);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
@@ -128,7 +128,7 @@ public class MainActivity extends Activity {
                 if (pendingWebPermissionRequest == request) pendingWebPermissionRequest = null;
             }
         });
-        webView.loadUrl(APP_URL + "?app_refresh=" + System.currentTimeMillis());
+        webView.loadUrl(APP_URL);
     }
 
     // L'écran n'est affiché sur l'écran verrouillé que pour un appel entrant.
