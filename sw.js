@@ -4,7 +4,7 @@
    - Les appels API (messages, auth, appels) ne passent JAMAIS par le cache. */
 const SHELL = 'zc-shell-v1', LIB = 'zc-lib-v1', IMG = 'zc-img-v1';
 const SCOPE = self.registration.scope;
-const PRECACHE = [SCOPE, SCOPE + 'manifest.webmanifest', SCOPE + 'icon-192.png', SCOPE + 'icon-512.png'];
+const PRECACHE = [SCOPE, SCOPE + 'manifest.webmanifest', SCOPE + 'icon-192.png', SCOPE + 'icon-512.png', SCOPE + 'apple-touch-icon.png'];
 
 const LIB_URL = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
 self.addEventListener('install', event => {
