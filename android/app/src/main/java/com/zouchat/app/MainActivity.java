@@ -13,6 +13,9 @@ import android.app.DownloadManager;
 import android.os.Environment;
 import android.database.Cursor;
 import android.content.pm.PackageManager;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Build;
@@ -47,6 +50,19 @@ public class MainActivity extends Activity {
     private GeolocationPermissions.Callback pendingGeoCallback;
     private String pendingGeoOrigin;
     private WebView webView;
+    private boolean offlinePageShown = false;
+
+    private boolean isOnline() {
+        try {
+            ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+            Network n = cm == null ? null : cm.getActiveNetwork();
+            NetworkCapabilities caps = n == null ? null : cm.getNetworkCapabilities(n);
+            return caps != null && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
+        } catch (Throwable t) {
+            return true;
+        }
+    }
+
     private ValueCallback<Uri[]> filePathCallback;
     private PermissionRequest pendingWebPermissionRequest;
     private AudioManager audioManager;
@@ -81,7 +97,7 @@ public class MainActivity extends Activity {
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setDatabaseEnabled(true);
-        settings.setCacheMode(WebSettings.LOAD_DEFAULT);
+        settings.setCacheMode(isOnline() ? WebSettings.LOAD_DEFAULT : WebSettings.LOAD_CACHE_ELSE_NETWORK);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(true);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
@@ -102,8 +118,14 @@ public class MainActivity extends Activity {
                 return true;
             }
             @Override public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
-                if (request.isForMainFrame()) Toast.makeText(MainActivity.this,
-                    "ZouChat ne peut pas se connecter. Vérifie Internet puis réessaie.", Toast.LENGTH_LONG).show();
+                if (request.isForMainFrame()) {
+                    offlinePageShown = true;
+                    String html = "<meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
+                        + "<body style='font:16px system-ui;margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#4f46e5;color:#fff;text-align:center;padding:24px'>"
+                        + "<h2>ZouChat</h2><p>Pas de connexion pour le moment.<br>D\u00e8s que tu es en ligne, ZouChat s\u2019ouvre et reste ensuite utilisable hors ligne.</p>"
+                        + "<a href='https://zoumanasanogo224-tech.github.io/ZouChat-/' style='color:#4f46e5;background:#fff;padding:12px 22px;border-radius:24px;text-decoration:none;font-weight:600'>R\u00e9essayer</a>";
+                    view.loadDataWithBaseURL(null, html, "text/html", "utf-8", null);
+                }
             }
         });
         webView.setWebChromeClient(new WebChromeClient() {
@@ -185,6 +207,14 @@ public class MainActivity extends Activity {
         android.app.NotificationManager notifications = (android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         if (notifications != null) notifications.cancel(ZouChatMessagingService.CALL_NOTIFICATION_ID);
         activityResumed = true;
+        if (webView != null) {
+            boolean online = isOnline();
+            webView.getSettings().setCacheMode(online ? WebSettings.LOAD_DEFAULT : WebSettings.LOAD_CACHE_ELSE_NETWORK);
+            if (offlinePageShown && online) {
+                offlinePageShown = false;
+                webView.loadUrl("https://zoumanasanogo224-tech.github.io/ZouChat-/");
+            }
+        }
         // Reprend le contrôle d'un téléchargement même si Android a recréé l'activité.
         resumePendingUpdateInstall();
         // Vérifie aussi les mises à jour lorsque l'utilisateur revient dans ZouChat.

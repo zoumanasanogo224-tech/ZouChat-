@@ -6,8 +6,12 @@ const SHELL = 'zc-shell-v1', LIB = 'zc-lib-v1', IMG = 'zc-img-v1';
 const SCOPE = self.registration.scope;
 const PRECACHE = [SCOPE, SCOPE + 'manifest.webmanifest', SCOPE + 'icon-192.png', SCOPE + 'icon-512.png'];
 
+const LIB_URL = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(SHELL).then(c => Promise.all(PRECACHE.map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => {})))).then(() => self.skipWaiting()));
+  event.waitUntil(Promise.all([
+    caches.open(SHELL).then(c => Promise.all(PRECACHE.map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => {})))),
+    caches.open(LIB).then(c => c.match(LIB_URL).then(hit => hit || c.add(LIB_URL)).catch(() => {}))
+  ]).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => ![SHELL, LIB, IMG].includes(k)).map(k => caches.delete(k)))).then(() => self.clients.claim()));
