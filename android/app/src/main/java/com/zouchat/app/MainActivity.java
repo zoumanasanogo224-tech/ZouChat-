@@ -17,6 +17,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Build;
 import android.webkit.CookieManager;
+import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
@@ -42,6 +43,9 @@ public class MainActivity extends Activity {
     private static final String APP_HOST = "zoumanasanogo224-tech.github.io";
     private static final int FILE_CHOOSER_REQUEST = 4102;
     private static final int MEDIA_PERMISSION_REQUEST = 4103;
+    private static final int GEO_PERMISSION_REQUEST = 4104;
+    private GeolocationPermissions.Callback pendingGeoCallback;
+    private String pendingGeoOrigin;
     private WebView webView;
     private ValueCallback<Uri[]> filePathCallback;
     private PermissionRequest pendingWebPermissionRequest;
@@ -110,7 +114,11 @@ public class MainActivity extends Activity {
                     Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                     intent.addCategory(Intent.CATEGORY_OPENABLE);
                     intent.setType("*/*");
-                    intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", "video/*"});
+                    List<String> mimes = new ArrayList<>();
+                    String[] accept = params != null ? params.getAcceptTypes() : null;
+                    if (accept != null) for (String a : accept) if (a != null && a.contains("/")) mimes.add(a.trim());
+                    if (mimes.isEmpty()) { mimes.add("image/*"); mimes.add("video/*"); }
+                    intent.putExtra(Intent.EXTRA_MIME_TYPES, mimes.toArray(new String[0]));
                     intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                     startActivityForResult(intent, FILE_CHOOSER_REQUEST);
                 } catch (ActivityNotFoundException e) {
@@ -120,6 +128,16 @@ public class MainActivity extends Activity {
                     return false;
                 }
                 return true;
+            }
+            @Override public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback callback) {
+                if (!isTrustedAppUrl(Uri.parse(origin))) { callback.invoke(origin, false, false); return; }
+                if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+                    callback.invoke(origin, true, false);
+                    return;
+                }
+                pendingGeoCallback = callback;
+                pendingGeoOrigin = origin;
+                requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, GEO_PERMISSION_REQUEST);
             }
             @Override public void onPermissionRequest(PermissionRequest request) {
                 runOnUiThread(() -> handleWebPermissionRequest(request));
@@ -211,6 +229,18 @@ public class MainActivity extends Activity {
 
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == GEO_PERMISSION_REQUEST) {
+            GeolocationPermissions.Callback geoCallback = pendingGeoCallback;
+            String geoOrigin = pendingGeoOrigin;
+            pendingGeoCallback = null;
+            pendingGeoOrigin = null;
+            if (geoCallback == null || geoOrigin == null) return;
+            boolean granted = false;
+            for (int result : grantResults) if (result == PackageManager.PERMISSION_GRANTED) { granted = true; break; }
+            geoCallback.invoke(geoOrigin, granted, false);
+            if (!granted) Toast.makeText(this, "Autorise la localisation pour partager ta position.", Toast.LENGTH_LONG).show();
+            return;
+        }
         if (requestCode != MEDIA_PERMISSION_REQUEST) return;
         PermissionRequest request = pendingWebPermissionRequest;
         pendingWebPermissionRequest = null;
