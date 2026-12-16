@@ -464,6 +464,11 @@ public class MainActivity extends Activity {
         });
     }
 
+    private void biometricResult(boolean ok) {
+        if (webView == null) return;
+        webView.evaluateJavascript("window.zcBioResult&&window.zcBioResult(" + (ok ? "true" : "false") + ")", null);
+    }
+
     private final class ZouChatAndroidBridge {
         @JavascriptInterface
         public void requestFcmToken() {
@@ -484,6 +489,51 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> {
                 if (webView == null || !isTrustedAppUrl(Uri.parse(webView.getUrl()))) return;
                 if (enabled) prepareCallAudio(); else restoreAudioMode();
+            });
+        }
+
+        @JavascriptInterface
+        public boolean canBiometric() {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return false;
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    android.hardware.biometrics.BiometricManager bm =
+                        MainActivity.this.getSystemService(android.hardware.biometrics.BiometricManager.class);
+                    return bm != null && bm.canAuthenticate(
+                        android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_WEAK)
+                        == android.hardware.biometrics.BiometricManager.BIOMETRIC_SUCCESS;
+                }
+                return getPackageManager().hasSystemFeature(PackageManager.FEATURE_FINGERPRINT);
+            } catch (Throwable t) {
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public void authenticate() {
+            runOnUiThread(() -> {
+                if (webView == null || !isTrustedAppUrl(Uri.parse(webView.getUrl()))) return;
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) { biometricResult(false); return; }
+                try {
+                    android.hardware.biometrics.BiometricPrompt prompt =
+                        new android.hardware.biometrics.BiometricPrompt.Builder(MainActivity.this)
+                            .setTitle("D\u00e9verrouiller ZouChat")
+                            .setNegativeButton("Utiliser le code", getMainExecutor(), (dialog, which) -> biometricResult(false))
+                            .build();
+                    prompt.authenticate(new android.os.CancellationSignal(), getMainExecutor(),
+                        new android.hardware.biometrics.BiometricPrompt.AuthenticationCallback() {
+                            @Override
+                            public void onAuthenticationSucceeded(android.hardware.biometrics.BiometricPrompt.AuthenticationResult result) {
+                                biometricResult(true);
+                            }
+                            @Override
+                            public void onAuthenticationError(int errorCode, CharSequence errString) {
+                                biometricResult(false);
+                            }
+                        });
+                } catch (Throwable t) {
+                    biometricResult(false);
+                }
             });
         }
 

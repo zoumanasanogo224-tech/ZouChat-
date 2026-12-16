@@ -158,6 +158,15 @@ button.icon-btn,body[data-theme="dark"] button.icon-btn{background:transparent;c
 .offline-bar.hidden{display:none}
 .msg.pending{opacity:.72}
 .pending-tick{margin-left:4px}
+.zc-lock{position:fixed;inset:0;z-index:100;background:linear-gradient(160deg,#312e81,#4f46e5);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:system-ui,sans-serif}
+.zc-lock h2{margin:0;font-size:20px}.zc-lock .lk-msg{min-height:18px;font-size:13px;opacity:.9}
+.zc-lock .lk-dots{display:flex;gap:12px}.zc-lock .lk-dots i{width:14px;height:14px;border-radius:50%;border:2px solid #fff;display:block}.zc-lock .lk-dots i.on{background:#fff}
+.zc-lock .lk-pad{display:grid;grid-template-columns:repeat(3,72px);gap:12px}
+.zc-lock .lk-pad button{height:72px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font:600 26px system-ui,sans-serif}
+.zc-lock .lk-pad button:active{background:rgba(255,255,255,.35)}
+.zc-lock.shake .lk-dots{animation:lkshake .35s}@keyframes lkshake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.timer-note{text-align:center;margin:6px auto 10px;padding:5px 12px;border-radius:12px;background:rgba(79,70,229,.1);color:#4f46e5;font:600 12px system-ui,sans-serif;max-width:90%}
+.pin-field{width:100%;box-sizing:border-box;margin:6px 0;padding:12px;border-radius:10px;border:1px solid #c7c7d1;font-size:18px;letter-spacing:6px;text-align:center}
 .load-older{display:block;margin:6px auto 10px;padding:6px 14px;border-radius:16px;border:0;background:rgba(79,70,229,.12);color:#4f46e5;font:600 12px system-ui,sans-serif;cursor:pointer}
 
 .st-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
@@ -340,7 +349,59 @@ const prefsByConv=new Map(),blockedSet=new Set(),hiddenSet=new Set((()=>{try{ret
 let cachedBoot=false,offlineMode=false,zcSnapTimer=null,zcFlushing=false;
 function lsGet(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch{return null}}
 function lsSet(k,v){const t=JSON.stringify(v);try{localStorage.setItem(k,t)}catch{try{Object.keys(localStorage).filter(x=>x.startsWith('zc.m.')).forEach(x=>localStorage.removeItem(x));localStorage.setItem(k,t)}catch{}}}
-function zcClearAll(){try{Object.keys(localStorage).filter(x=>x.startsWith('zc.')).forEach(x=>localStorage.removeItem(x))}catch{}}
+function zcClearAll(){lockCfg=null;lockShown=false;document.getElementById('zcLock')?.remove();try{Object.keys(localStorage).filter(x=>x.startsWith('zc.')).forEach(x=>localStorage.removeItem(x))}catch{}}
+let disappearing=false;
+/* — verrouillage de l'app (code + empreinte) — */
+let lockCfg=lsGet('zc.lock'),lockShown=false,lockHiddenAt=0,lockFails=0,lockUntil=0;
+function lockSupported(){return !!(window.crypto&&crypto.subtle)}
+function lockB64(u){let t='';u.forEach(c=>t+=String.fromCharCode(c));return btoa(t)}
+async function lockHash(pin,saltB64){const salt=Uint8Array.from(atob(saltB64),c=>c.charCodeAt(0));const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveBits']);return lockB64(new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:150000},k,256)))}
+async function lockCheck(pin){return !!lockCfg&&(await lockHash(pin,lockCfg.salt))===lockCfg.hash}
+async function lockSetPin(pin,keep){const salt=lockB64(crypto.getRandomValues(new Uint8Array(16)));lockCfg={salt,hash:await lockHash(pin,salt),len:pin.length,delay:keep?.delay??0,bio:!!keep?.bio};lsSet('zc.lock',lockCfg)}
+function bioAvailable(){try{return !!window.ZouChatAndroid?.canBiometric?.()}catch{return false}}
+function lockUnlock(){document.getElementById('zcLock')?.remove();lockShown=false;lockFails=0;window.zcBioResult=null}
+function lockUI(){
+ if(lockShown||!lockCfg?.hash)return;lockShown=true;
+ const o=document.createElement('div');o.className='zc-lock';o.id='zcLock';
+ const h=document.createElement('h2');h.textContent='🔒 ZouChat est verrouillé';
+ const dots=document.createElement('div');dots.className='lk-dots';
+ const msg=document.createElement('div');msg.className='lk-msg';msg.textContent='Entre ton code';
+ const pad=document.createElement('div');pad.className='lk-pad';
+ let pin='',busy=false;
+ const len=6;
+ for(let i=0;i<6;i++)dots.append(document.createElement('i'));
+ const draw=()=>[...dots.children].forEach((d,i)=>d.classList.toggle('on',i<pin.length));
+ const tryPin=async()=>{
+  if(busy)return;
+  if(Date.now()<lockUntil){msg.textContent='Trop d’essais. Réessaie dans '+Math.ceil((lockUntil-Date.now())/1000)+' s';pin='';draw();return}
+  busy=true;let ok=false;try{ok=await lockCheck(pin)}catch{}busy=false;
+  if(ok){lockUnlock();return}
+  lockFails++;pin='';draw();o.classList.remove('shake');void o.offsetWidth;o.classList.add('shake');
+  if(lockFails%5===0){lockUntil=Date.now()+30000*(lockFails/5);msg.textContent='Trop d’essais. Réessaie dans '+30*(lockFails/5)+' s'}else msg.textContent='Code incorrect';};
+ const press=k=>{
+  if(k==='<'){pin=pin.slice(0,-1);draw();return}
+  if(pin.length>=len)return;pin+=k;draw();
+  /* le code fait 4 à 6 chiffres : on valide à la longueur enregistrée */
+  if(pin.length===lockCfg.len)void tryPin()};
+ for(const k of ['1','2','3','4','5','6','7','8','9','bio','0','<']){
+  const b=document.createElement('button');b.type='button';
+  if(k==='bio'){if(lockCfg.bio&&bioAvailable()){b.textContent='👆';b.onclick=()=>bioAsk()}else{b.style.visibility='hidden'}}
+  else{b.textContent=k==='<'?'⌫':k;b.onclick=()=>press(k)}
+  pad.append(b)}
+ const bioAsk=()=>{window.zcBioResult=ok=>{if(ok)lockUnlock()};try{window.ZouChatAndroid.authenticate()}catch{}};
+ o.append(h,dots,msg,pad);
+ /* seuls les points correspondant à la longueur du code sont affichés */
+ [...dots.children].forEach((d,i)=>{if(i>=lockCfg.len)d.remove()});
+ document.body.append(o);
+ if(lockCfg.bio&&bioAvailable())setTimeout(bioAsk,250)}
+function lockInit(){
+ if(lockCfg?.hash)lockUI();
+ document.addEventListener('visibilitychange',()=>{
+  if(!lockCfg?.hash)return;
+  if(document.hidden){lockHiddenAt=Date.now();if(lockCfg.delay===0)lockUI();return}
+  let busyCall=false;try{busyCall=!!callBusy}catch{}
+  if(!lockShown&&!busyCall&&Date.now()-lockHiddenAt>=(lockCfg.delay||0)*1000)lockUI()})}
+lockInit();
 function isNetworkError(e){return !navigator.onLine||/fetch|network|load failed|timeout|offline|connection/i.test(String(e?.message||e||''))}
 function setOffline(on){$('offlineBar')?.classList.toggle('hidden',!on)}
 function zcSaveBoot(){if(user&&profile)lsSet('zc.boot',{uid:user.id,profile})}
@@ -807,7 +868,7 @@ function notifyIncomingMessage(message,conversationId){if(!user||!message||messa
 $('notificationEnable')?.addEventListener('click',()=>void enableMessageNotifications());
 function setupConversationListChannel(){if(!user||!supabase)return;if(conversationListChannel){void supabase.removeChannel(conversationListChannel);conversationListChannel=null}const ownerId=user.id;conversationListChannel=supabase.channel('conversation-list-'+ownerId).on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},payload=>{if(!user||user.id!==ownerId||!payload.new?.conversation_id)return;if(activeConversation===payload.new.conversation_id)return;notifyIncomingMessage(payload.new,payload.new.conversation_id);if(payload.new.sender_id!==user.id)void markDelivered([payload.new.id]);void loadConversations()}).on('postgres_changes',{event:'UPDATE',schema:'public',table:'messages'},()=>{if(user?.id===ownerId)void loadConversations()}).on('postgres_changes',{event:'INSERT',schema:'public',table:'conversation_members',filter:'user_id=eq.'+ownerId},()=>{if(user?.id===ownerId)void loadConversations()}).subscribe((state,error)=>{if(state==='SUBSCRIBED'){void loadConversations()}else if(state==='CHANNEL_ERROR'||state==='TIMED_OUT')console.warn('Synchronisation de la liste des discussions :',error||state)})}
 async function loadConversationsNow(){if(!user)return;
-await detectExtras();await loadPrefs();const {data:members,error}=await supabase.from('conversation_members').select('conversation_id,role,conversations(id,title,description,is_group,group_admins_only_edit,group_admins_only_send,created_at'+(groupAvatar?',avatar_path':'')+')').eq('user_id',user.id);if(error){if(isNetworkError(error)){setOffline(true);return}status('chatStatus','Chargement des discussions impossible : '+error.message,true);return}setOffline(false);conversationRows=(members||[]).map(x=>x.conversations).filter(Boolean);const ids=conversationRows.map(c=>c.id);let memberData=[],latestByConversation={},unreadByConversation={};if(ids.length){const r=await supabase.from('conversation_members').select('conversation_id,user_id,role').in('conversation_id',ids);if(!r.error)memberData=r.data||[];const mr=await supabase.from('messages').select('id,conversation_id,content,sender_id,created_at').in('conversation_id',ids).order('created_at',{ascending:false}).limit(Math.min(ids.length*30,1000));if(!mr.error){const recent=mr.data||[];for(const m of recent)if(!latestByConversation[m.conversation_id])latestByConversation[m.conversation_id]=m;const incoming=recent.filter(m=>m.sender_id!==user.id);if(incoming.length){const rr=await supabase.from('message_read_receipts').select('message_id').eq('user_id',user.id).in('message_id',incoming.map(m=>m.id));if(!rr.error){const read=new Set((rr.data||[]).map(x=>x.message_id));for(const m of incoming)if(!read.has(m.id))unreadByConversation[m.conversation_id]=(unreadByConversation[m.conversation_id]||0)+1;void markDelivered(incoming.filter(m=>!read.has(m.id)).map(m=>m.id))}}}}conversationMembersById={};for(const m of memberData)(conversationMembersById[m.conversation_id]??=[]).push(m);const otherIds=[...new Set(memberData.filter(m=>m.user_id!==user.id).map(m=>m.user_id))];profilesById={};avatarById={};if(otherIds.length){const r=await supabase.from('profiles').select('id,username,avatar_path'+(aboutCol?',about':'')).in('id',otherIds);(r.data||[]).forEach(p=>{profilesById[p.id]=p.username;avatarById[p.id]=p.avatar_path;if(aboutCol)aboutById[p.id]=p.about})}conversationRows.sort((a,b)=>new Date(latestByConversation[b.id]?.created_at||b.created_at||0)-new Date(latestByConversation[a.id]?.created_at||a.created_at||0));renderConversationList(memberData,latestByConversation,unreadByConversation);zcSaveConv(memberData,latestByConversation,unreadByConversation);if(navigator.onLine&&typeof refreshVisiblePresence==='function'&&user)void refreshVisiblePresence().catch(e=>console.warn('Présence:',e.message));applyFilter();
+await detectExtras();await loadPrefs();const {data:members,error}=await supabase.from('conversation_members').select('conversation_id,role,conversations(id,title,description,is_group,group_admins_only_edit,group_admins_only_send,created_at'+(groupAvatar?',avatar_path':'')+(disappearing?',disappear_seconds':'')+')').eq('user_id',user.id);if(error){if(isNetworkError(error)){setOffline(true);return}status('chatStatus','Chargement des discussions impossible : '+error.message,true);return}setOffline(false);conversationRows=(members||[]).map(x=>x.conversations).filter(Boolean);const ids=conversationRows.map(c=>c.id);let memberData=[],latestByConversation={},unreadByConversation={};if(ids.length){const r=await supabase.from('conversation_members').select('conversation_id,user_id,role').in('conversation_id',ids);if(!r.error)memberData=r.data||[];const mr=await supabase.from('messages').select('id,conversation_id,content,sender_id,created_at').in('conversation_id',ids).order('created_at',{ascending:false}).limit(Math.min(ids.length*30,1000));if(!mr.error){const recent=mr.data||[];for(const m of recent)if(!latestByConversation[m.conversation_id])latestByConversation[m.conversation_id]=m;const incoming=recent.filter(m=>m.sender_id!==user.id);if(incoming.length){const rr=await supabase.from('message_read_receipts').select('message_id').eq('user_id',user.id).in('message_id',incoming.map(m=>m.id));if(!rr.error){const read=new Set((rr.data||[]).map(x=>x.message_id));for(const m of incoming)if(!read.has(m.id))unreadByConversation[m.conversation_id]=(unreadByConversation[m.conversation_id]||0)+1;void markDelivered(incoming.filter(m=>!read.has(m.id)).map(m=>m.id))}}}}conversationMembersById={};for(const m of memberData)(conversationMembersById[m.conversation_id]??=[]).push(m);const otherIds=[...new Set(memberData.filter(m=>m.user_id!==user.id).map(m=>m.user_id))];profilesById={};avatarById={};if(otherIds.length){const r=await supabase.from('profiles').select('id,username,avatar_path'+(aboutCol?',about':'')).in('id',otherIds);(r.data||[]).forEach(p=>{profilesById[p.id]=p.username;avatarById[p.id]=p.avatar_path;if(aboutCol)aboutById[p.id]=p.about})}conversationRows.sort((a,b)=>new Date(latestByConversation[b.id]?.created_at||b.created_at||0)-new Date(latestByConversation[a.id]?.created_at||a.created_at||0));renderConversationList(memberData,latestByConversation,unreadByConversation);zcSaveConv(memberData,latestByConversation,unreadByConversation);if(navigator.onLine&&typeof refreshVisiblePresence==='function'&&user)void refreshVisiblePresence().catch(e=>console.warn('Présence:',e.message));applyFilter();
 if(navigator.onLine)void listenForCalls();
 if(!conversationRows.length)$('conversationList').innerHTML='<p class="hint">Aucune discussion. Recherche un nom ci-dessus ou crée un groupe.</p>'}function renderConversationList(memberData,latestByConversation,unreadByConversation){lastListArgs=[memberData,latestByConversation,unreadByConversation];conversationRows.sort((a,b)=>(prefOf(b.id).pinned?1:0)-(prefOf(a.id).pinned?1:0));$('conversationList').replaceChildren();{const nArch=conversationRows.filter(c=>prefOf(c.id).archived).length;if(showArchivedList){const back=el('button','archive-row','← Retour aux discussions');back.type='button';back.onclick=()=>{showArchivedList=false;rerenderList()};$('conversationList').append(back)}else if(nArch){const ar=el('button','archive-row','📦 Archivées ('+nArch+')');ar.type='button';ar.onclick=()=>{showArchivedList=true;rerenderList()};$('conversationList').append(ar)}}for(const c of conversationRows){if(!!prefOf(c.id).archived!==showArchivedList)continue;const ms=memberData.filter(m=>m.conversation_id===c.id);const other=ms.find(m=>m.user_id!==user.id);const names=ms.filter(m=>m.user_id!==user.id).map(m=>profilesById[m.user_id]||'Utilisateur');const label=c.is_group?(c.title||'Groupe'):(names[0]||'Discussion');
 const b=document.createElement('button');
@@ -835,12 +896,12 @@ $('messageInput').value=drafts.get(id)||''}
 activeConversation=id;document.body.classList.add("chat-open");const conv=conversationRows.find(c=>c.id===id);activeGroupAdmin=(conversationMembersById[id]||[]).some(m=>m.user_id===user.id&&m.role==='admin');if(!callBusy)void setupCallChannel(id).catch(err=>{if(activeConversation===id)status('chatStatus','Canal d’appel indisponible : '+(err?.message||'réessaie'),true)});$('chatTitle').textContent=label;
 $('voiceCall').classList.remove('hidden');$('videoCall').classList.remove('hidden');$('chatMenuBtn').classList.remove('hidden');
 renderPresence();
-$('groupSettingsBtn').classList.toggle('hidden',!conv?.is_group);$('groupSettingsPanel').classList.add('hidden');const cachedMsgs=zcLoadMsgs(id);if(cachedMsgs.length){for(const m of cachedMsgs)messageIndex.delete(m.id);renderMessages(cachedMsgs)}else $('messages').innerHTML='<div class="empty">Chargement des messages…</div>';$('composer').classList.remove('hidden');clearStatus('chatStatus');if(activeChannel){await supabase.removeChannel(activeChannel);activeChannel=null}const conversationAtStart=id;const {data,error}=await supabase.from('messages').select(messageColumns()).eq('conversation_id',id).order('created_at',{ascending:false}).limit(ZC_PAGE);if(activeConversation!==conversationAtStart)return;if(error){if(isNetworkError(error)){setOffline(true);if(!cachedMsgs.length)$('messages').innerHTML='<div class="empty">Hors ligne — aucun message en mémoire pour cette discussion.</div>';zcShowOutbox(id);return}status('chatStatus','Impossible de lire les messages : '+error.message,true);$('messages').replaceChildren();return}setOffline(false);const loadedMessages=(data||[]).reverse();await loadHidden(loadedMessages);const incoming=loadedMessages.filter(m=>m.sender_id!==user.id).map(m=>({message_id:m.id,user_id:user.id}));if(incoming.length){const receiptResult=await supabase.from('message_read_receipts').upsert(incoming,{onConflict:'message_id,user_id',ignoreDuplicates:true});if(receiptResult.error&& !/message_read_receipts/i.test(receiptResult.error.message))status('chatStatus','Messages lus, mais les confirmations nécessitent la migration SQL : '+receiptResult.error.message,true)}const ownIds=loadedMessages.filter(m=>m.sender_id===user.id).map(m=>m.id);let readIds=new Set();if(ownIds.length){const rr=await supabase.from('message_read_receipts').select('message_id,user_id').in('message_id',ownIds).neq('user_id',user.id);if(!rr.error)(rr.data||[]).forEach(x=>readIds.add(x.message_id))}messageIndex.clear();renderMessages(loadedMessages);olderState={id,rows:loadedMessages,done:loadedMessages.length<ZC_PAGE};zcUpdateOlderButton();zcSaveMsgs(id,loadedMessages);zcShowOutbox(id);if(options.jumpTo)void zcJumpTo(options.jumpTo);
+$('groupSettingsBtn').classList.toggle('hidden',!conv?.is_group);$('groupSettingsPanel').classList.add('hidden');const cachedMsgs=zcLoadMsgs(id);if(cachedMsgs.length){for(const m of cachedMsgs)messageIndex.delete(m.id);renderMessages(cachedMsgs)}else $('messages').innerHTML='<div class="empty">Chargement des messages…</div>';$('composer').classList.remove('hidden');clearStatus('chatStatus');if(activeChannel){await supabase.removeChannel(activeChannel);activeChannel=null}const conversationAtStart=id;const {data,error}=await supabase.from('messages').select(messageColumns()).eq('conversation_id',id).order('created_at',{ascending:false}).limit(ZC_PAGE);if(activeConversation!==conversationAtStart)return;if(error){if(isNetworkError(error)){setOffline(true);if(!cachedMsgs.length)$('messages').innerHTML='<div class="empty">Hors ligne — aucun message en mémoire pour cette discussion.</div>';zcShowOutbox(id);return}status('chatStatus','Impossible de lire les messages : '+error.message,true);$('messages').replaceChildren();return}setOffline(false);const loadedMessages=(data||[]).reverse();await loadHidden(loadedMessages);const incoming=loadedMessages.filter(m=>m.sender_id!==user.id).map(m=>({message_id:m.id,user_id:user.id}));if(incoming.length){const receiptResult=await supabase.from('message_read_receipts').upsert(incoming,{onConflict:'message_id,user_id',ignoreDuplicates:true});if(receiptResult.error&& !/message_read_receipts/i.test(receiptResult.error.message))status('chatStatus','Messages lus, mais les confirmations nécessitent la migration SQL : '+receiptResult.error.message,true)}const ownIds=loadedMessages.filter(m=>m.sender_id===user.id).map(m=>m.id);let readIds=new Set();if(ownIds.length){const rr=await supabase.from('message_read_receipts').select('message_id,user_id').in('message_id',ownIds).neq('user_id',user.id);if(!rr.error)(rr.data||[]).forEach(x=>readIds.add(x.message_id))}messageIndex.clear();renderMessages(loadedMessages);olderState={id,rows:loadedMessages,done:loadedMessages.length<ZC_PAGE};zcUpdateOlderButton();zcTimerNote();zcSaveMsgs(id,loadedMessages);zcShowOutbox(id);if(options.jumpTo)void zcJumpTo(options.jumpTo);
 void loadReactions(loadedMessages.map(x=>x.id));for(const m of loadedMessages){if(m.sender_id===user.id){const head=$('messages').querySelector('[data-id="'+m.id+'"] small');if(head){const tick=document.createElement('span');tick.className=readIds.has(m.id)?'read-tick read':'read-tick';tick.textContent=readIds.has(m.id)?' ✓✓':' ✓';head.append(tick)}}}activeChannel=supabase.channel('messages-'+id).on('postgres_changes',{event:'UPDATE',schema:'public',table:'messages',filter:'conversation_id=eq.'+id},payload=>{if(activeConversation===id){if(parsePayload(payload.new?.content)?.type==='deleted')applyDeleted(payload.new);else if(payload.new?.edited_at)applyEdited(payload.new)}}).on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:'conversation_id=eq.'+id},async payload=>{if(activeConversation!==id||payload.new?.conversation_id!==id)return;addMessage(payload.new);if(payload.new.sender_id!==user.id){notifyIncomingMessage(payload.new,id);const {error:readError}=await supabase.from('message_read_receipts').insert({message_id:payload.new.id,user_id:user.id});if(readError&&!/duplicate key/i.test(readError.message))console.warn('Receipt de lecture:',readError.message)}await loadConversations()}).on('postgres_changes',{event:'INSERT',schema:'public',table:'message_read_receipts'},async payload=>{if(activeConversation!==id||payload.new?.user_id===user.id)return;const {data}=await supabase.from('messages').select('id,conversation_id,sender_id').eq('id',payload.new.message_id).maybeSingle();if(data?.conversation_id!==id||data.sender_id!==user.id)return;const head=$('messages').querySelector('[data-id="'+data.id+'"] small');if(head){let tick=head.querySelector('.read-tick');if(!tick){tick=document.createElement('span');tick.className='read-tick';head.append(tick)}tick.className='read-tick read';tick.textContent=' ✓✓'}await loadConversations()});
 if(extras)activeChannel.on('postgres_changes',{event:'*',schema:'public',table:'message_reactions'},payload=>{const mid=payload.new?.message_id||payload.old?.message_id;if(activeConversation===id&&messageIndex.has(mid))void loadReactions([mid])});
 void applyDeliveredTicks(loadedMessages);if(lot1)activeChannel.on('postgres_changes',{event:'INSERT',schema:'public',table:'message_deliveries'},payload=>{if(activeConversation===id&&messageIndex.get(payload.new?.message_id)?.sender_id===user.id)setTick(payload.new.message_id,'delivered')});
 activeChannel.subscribe((state,error)=>{if(state==='SUBSCRIBED'){void syncConversationAfterReconnect(id);void zcFlushOutbox()}else if(state==='CHANNEL_ERROR'||state==='TIMED_OUT')console.warn('Synchronisation des messages interrompue :',error||state)});await loadConversations()}function addMessage(m){
-if(hiddenSet.has(m.id))return;messageIndex.set(m.id,m);zcSnapSoon();if($('messages').querySelector('[data-id="'+m.id+'"]'))return;const box=document.createElement('div');box.className='msg'+(m.sender_id===user.id?' mine':'');box.dataset.id=m.id;const sent=new Date(m.created_at),day=sent.toDateString();
+if(hiddenSet.has(m.id))return;if(m.expires_at&&new Date(m.expires_at).getTime()<=Date.now())return;messageIndex.set(m.id,m);zcSnapSoon();if($('messages').querySelector('[data-id="'+m.id+'"]'))return;const box=document.createElement('div');box.className='msg'+(m.sender_id===user.id?' mine':'');box.dataset.id=m.id;if(m.expires_at)box.dataset.exp=m.expires_at;const sent=new Date(m.created_at),day=sent.toDateString();
 box.dataset.day=day;
 const previous=$('messages').querySelector('.msg:last-of-type');
 if(previous?.dataset.day!==day){
@@ -871,8 +932,9 @@ async function detectExtras(){
  extras=!error;
  if(extras){const r2=await supabase.from('messages').select('edited_at').limit(1);editable=!r2.error}
  {const g=await supabase.from('conversations').select('avatar_path').limit(1);groupAvatar=!g.error;const ab=await supabase.from('profiles').select('about').limit(1);aboutCol=!ab.error}
+ {const d=await supabase.from('messages').select('expires_at').limit(1);disappearing=!d.error}
 }
-function messageColumns(){return 'id,conversation_id,sender_id,content,created_at'+(extras?',reply_to':'')+(editable?',edited_at':'')}
+function messageColumns(){return 'id,conversation_id,sender_id,content,created_at'+(extras?',reply_to':'')+(editable?',edited_at':'')+(disappearing?',expires_at':'')}
 function parsePayload(content){try{return JSON.parse(content)}catch{return null}}
 function previewOf(content){
  const type=parsePayload(content)?.type;
@@ -982,7 +1044,7 @@ $('composer').addEventListener('submit',e=>{e.preventDefault();const content=$('
  {const cv=conversationRows.find(c=>c.id===activeConversation);const o=cv&&!cv.is_group?dmOther(cv):null;if(o&&blockedSet.has(o)){status('chatStatus','Tu as bloqué ce contact. Débloque-le pour lui écrire.',true);return}}
  const row={id:crypto.randomUUID(),conversation_id:activeConversation,sender_id:user.id,content,...replyFields()};
  $('messageInput').value='';setReply(null);clearStatus('chatStatus');
- const local={...row,created_at:new Date().toISOString()};$('messages').querySelector('.empty')?.remove();addMessage(local);zcMarkPending(row.id,true);$('messages').scrollTop=$('messages').scrollHeight;
+ const local={...row,created_at:new Date().toISOString(),...localExpiry(activeConversation)};$('messages').querySelector('.empty')?.remove();addMessage(local);zcMarkPending(row.id,true);$('messages').scrollTop=$('messages').scrollHeight;
  void zcSend(row,local,false);$('messageInput').focus()});
 function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 /* ===== Statuts façon WhatsApp : texte, photo, vidéo ; 24 h ; contacts seulement ===== */
@@ -1273,6 +1335,7 @@ function openConvMenu(c,label,opts={}){
  sheetWith(label,(panel,add,close)=>{
   if(!lot1){panel.append(el('p','tiny','Pour activer ces options, exécute le script SQL « lot 1 » dans Supabase.'));add('Fermer','secondary',()=>{});return}
   const pr=prefOf(c.id);
+  if(disappearing)add('⏱ Messages éphémères : '+timerLabel(c.disappear_seconds),'secondary',()=>setTimeout(()=>openDisappearing(c),0));
   if(opts.inChat)add('🔍 Rechercher dans la discussion','secondary',()=>openChatSearch(c.id));
   add(pr.pinned?'📌 Désépingler':'📌 Épingler','secondary',()=>{if(!pr.pinned&&[...prefsByConv.values()].filter(x=>x.pinned).length>=3){toastMsg('Tu peux épingler 3 discussions au maximum.');return}void setPref(c.id,{pinned:!pr.pinned})});
   if(isMuted(c.id))add('🔔 Réactiver les notifications','secondary',()=>void setPref(c.id,{muted_until:null}));
@@ -1456,6 +1519,54 @@ $('chatHead')?.querySelector('.chathead-main')?.addEventListener('click',async()
  document.querySelectorAll('[data-zc-tab="profile"]').forEach(b=>b.addEventListener('click',show))}
 
 /* — paramètres — */
+
+/* — messages éphémères — */
+const TIMERS=[[0,'Désactivé'],[86400,'24 heures'],[604800,'7 jours'],[7776000,'90 jours']];
+function timerLabel(sec){return (TIMERS.find(t=>t[0]===(sec||0))||TIMERS[0])[1]}
+function localExpiry(id){const c=conversationRows.find(x=>x.id===id);return c?.disappear_seconds>0?{expires_at:new Date(Date.now()+c.disappear_seconds*1000).toISOString()}:{}}
+function zcTimerNote(){const box=$('messages');box.querySelector('.timer-note')?.remove();const c=conversationRows.find(x=>x.id===activeConversation);if(!disappearing||!c?.disappear_seconds)return;box.prepend(el('div','timer-note','⏱ Les nouveaux messages disparaissent après '+timerLabel(c.disappear_seconds)+'.'))}
+function openDisappearing(c){
+ sheetWith('Messages éphémères',(panel,add)=>{
+  panel.append(el('p','tiny','Les nouveaux messages de cette discussion disparaîtront pour tout le monde après la durée choisie. Les anciens messages ne changent pas.'));
+  for(const [sec,label] of TIMERS)add((sec===(c.disappear_seconds||0)?'✓ ':'')+label,'secondary',()=>void setDisappearing(c,sec,label));
+  add('Annuler','secondary',()=>{})})}
+async function setDisappearing(c,sec,label){
+ const {error}=await supabase.rpc('set_disappearing',{p_conversation_id:c.id,p_seconds:sec});
+ if(error){toastMsg(error.message||'Impossible de changer ce réglage.');return}
+ c.disappear_seconds=sec||null;
+ if(activeConversation===c.id){
+  const row={id:crypto.randomUUID(),conversation_id:c.id,sender_id:user.id,content:sec?'⏱ Messages éphémères activés : les nouveaux messages disparaîtront après '+label+'.':'⏱ Messages éphémères désactivés.'};
+  const local={...row,created_at:new Date().toISOString(),...localExpiry(c.id)};$('messages').querySelector('.empty')?.remove();addMessage(local);zcMarkPending(row.id,true);$('messages').scrollTop=$('messages').scrollHeight;void zcSend(row,local,false);zcTimerNote()}
+ toastMsg(sec?'Messages éphémères : '+label:'Messages éphémères désactivés')}
+setInterval(()=>{const now=Date.now();$('messages').querySelectorAll('[data-exp]').forEach(n=>{if(new Date(n.dataset.exp).getTime()<=now){messageIndex.delete(n.dataset.id);n.remove()}})},10000);
+async function purgeMine(){if(!disappearing||!user||!supabase||!navigator.onLine)return;try{const {data,error}=await supabase.rpc('purge_my_expired_messages');if(error)return;const paths=(data||[]).filter(x=>typeof x==='string');if(paths.length)await supabase.storage.from(mediaBucket()).remove(paths)}catch{}}
+setTimeout(()=>void purgeMine(),9000);setInterval(()=>void purgeMine(),600000);
+
+/* — réglages du verrouillage — */
+function pinForm(title,labels,onOk){
+ sheetWith(title,(panel,add,close)=>{
+  const fields=labels.map(l=>{panel.append(el('small','',l));const i=document.createElement('input');i.type='password';i.inputMode='numeric';i.maxLength=6;i.autocomplete='off';i.className='pin-field';panel.append(i);return i});
+  const err=el('p','tiny','');panel.append(err);
+  const ok=el('button','',"Valider");ok.type='button';ok.onclick=async()=>{
+   const v=fields.map(f=>f.value);
+   if(v.some(x=>!/^\d{4,6}$/.test(x))){err.textContent='Le code doit contenir 4 à 6 chiffres.';return}
+   ok.disabled=true;const r=await onOk(v);ok.disabled=false;if(r)err.textContent=r;else close()};
+  panel.append(ok);
+  add('Annuler','secondary',()=>{})})}
+function openLockSettings(){
+ if(!lockSupported()){toastMsg('Le verrouillage nécessite une connexion sécurisée (https).');return}
+ sheetWith('Verrouillage de l’app',(panel,add)=>{
+  if(!lockCfg?.hash){
+   panel.append(el('p','tiny','Choisis un code de 4 à 6 chiffres. Il sera demandé à l’ouverture de ZouChat. Il est enregistré uniquement sur cet appareil : si tu l’oublies, déconnecte-toi puis reconnecte-toi.'));
+   add('Activer avec un code','secondary',()=>setTimeout(()=>pinForm('Nouveau code',['Code (4 à 6 chiffres)','Confirme le code'],async v=>{if(v[0]!==v[1])return 'Les deux codes ne sont pas identiques.';await lockSetPin(v[0]);lockCfg.len=v[0].length;lsSet('zc.lock',lockCfg);toastMsg('Verrouillage activé');return ''}),0));
+  }else{
+   const d=lockCfg.delay||0;
+   add('⏲ Verrouiller : '+(d===0?'immédiatement':d===60?'après 1 minute':'après 15 minutes'),'secondary',()=>setTimeout(()=>sheetWith('Verrouiller…',(p2,a2)=>{for(const [sec,l] of [[0,'Immédiatement'],[60,'Après 1 minute'],[900,'Après 15 minutes']])a2(l,'secondary',()=>{lockCfg.delay=sec;lsSet('zc.lock',lockCfg)});a2('Annuler','secondary',()=>{})}),0));
+   if(bioAvailable())add(lockCfg.bio?'👆 Empreinte : activée (désactiver)':'👆 Activer l’empreinte digitale','secondary',()=>{lockCfg.bio=!lockCfg.bio;lsSet('zc.lock',lockCfg);toastMsg(lockCfg.bio?'Empreinte activée':'Empreinte désactivée')});
+   add('✏️ Changer le code','secondary',()=>setTimeout(()=>pinForm('Changer le code',['Code actuel','Nouveau code','Confirme le nouveau code'],async v=>{if(!(await lockCheck(v[0])))return 'Code actuel incorrect.';if(v[1]!==v[2])return 'Les nouveaux codes ne sont pas identiques.';const keep=lockCfg;await lockSetPin(v[1],keep);lockCfg.len=v[1].length;lsSet('zc.lock',lockCfg);toastMsg('Code modifié');return ''}),0));
+   add('🔓 Désactiver le verrouillage','danger',()=>setTimeout(()=>pinForm('Désactiver',['Code actuel'],async v=>{if(!(await lockCheck(v[0])))return 'Code incorrect.';lockCfg=null;try{localStorage.removeItem('zc.lock')}catch{}toastMsg('Verrouillage désactivé');return ''}),0));
+  }
+  add('Fermer','secondary',()=>{})})}
 function openBlocked(){
  sheetWith('Contacts bloqués',async(panel,add,close)=>{
   const ids=[...blockedSet];if(!ids.length)panel.append(el('p','tiny','Aucun contact bloqué.'));
@@ -1469,6 +1580,7 @@ $('openSettings').addEventListener('click',()=>{if(document.querySelector('.shee
  add('🔠 Taille du texte','secondary',()=>setTimeout(openTextSize,0));
  add('🚫 Contacts bloqués','secondary',()=>setTimeout(openBlocked,0));
  add('🔒 Confidentialité des statuts','secondary',()=>setTimeout(()=>void openStatusPrivacy(),0));
+ add('🔐 Verrouillage de l’app','secondary',()=>setTimeout(openLockSettings,0));
  add('🔔 Notifications','secondary',()=>$('notificationEnable').click());
  add('🌓 Thème clair / sombre','secondary',()=>$('themeToggle').click());
  add('Fermer','secondary',()=>{})})});
