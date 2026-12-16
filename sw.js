@@ -57,3 +57,29 @@ self.addEventListener('fetch', event => {
     }).catch(() => Response.error()));
   }
 });
+
+/* Notifications poussées (iPhone installé sur l'écran d'accueil, navigateurs) */
+self.addEventListener('push', event => {
+  let d = {};
+  try { d = event.data ? event.data.json() : {}; } catch (e) {}
+  const title = d.title || 'ZouChat';
+  event.waitUntil(self.registration.showNotification(title, {
+    body: d.body || 'Tu as reçu un nouveau message.',
+    icon: SCOPE + 'icon-192.png',
+    badge: SCOPE + 'icon-192.png',
+    tag: d.tag || 'zouchat',
+    renotify: true,
+    data: { conversation_id: d.conversation_id || null }
+  }));
+});
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const conv = event.notification.data && event.notification.data.conversation_id;
+  event.waitUntil((async () => {
+    const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const c of list) {
+      if (c.url.startsWith(SCOPE)) { await c.focus(); if (conv) c.postMessage({ type: 'zc-open', conversation_id: conv }); return; }
+    }
+    await self.clients.openWindow(SCOPE + (conv ? '?open=' + encodeURIComponent(conv) : ''));
+  })());
+});
