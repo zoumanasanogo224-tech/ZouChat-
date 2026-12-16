@@ -146,7 +146,7 @@ public class MainActivity extends Activity {
                 if (pendingWebPermissionRequest == request) pendingWebPermissionRequest = null;
             }
         });
-        webView.loadUrl(APP_URL);
+        webView.loadUrl(startUrlFrom(getIntent()));
     }
 
     // L'écran n'est affiché sur l'écran verrouillé que pour un appel entrant.
@@ -164,6 +164,15 @@ public class MainActivity extends Activity {
         super.onNewIntent(intent);
         setIntent(intent);
         showOverLockScreenForCall(intent);
+        Uri link = intent != null ? intent.getData() : null;
+        if (link != null && isTrustedAppUrl(link) && webView != null) webView.loadUrl(link.toString());
+    }
+
+    // Ouvre un lien d'invitation ZouChat (https://…/ZouChat-/?join=…) directement dans l'application.
+    private String startUrlFrom(Intent intent) {
+        Uri link = intent != null ? intent.getData() : null;
+        if (link != null && isTrustedAppUrl(link)) return link.toString();
+        return APP_URL;
     }
 
     @Override protected void onStop() {
