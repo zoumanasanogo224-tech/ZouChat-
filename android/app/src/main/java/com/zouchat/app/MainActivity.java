@@ -523,6 +523,23 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void shareText(String text) {
+            if (text == null || text.length() > 2000) return;
+            final String safe = text;
+            runOnUiThread(() -> {
+                if (webView == null || !isTrustedAppUrl(Uri.parse(webView.getUrl()))) return;
+                try {
+                    Intent send = new Intent(Intent.ACTION_SEND);
+                    send.setType("text/plain");
+                    send.putExtra(Intent.EXTRA_TEXT, safe);
+                    startActivity(Intent.createChooser(send, "Inviter avec"));
+                } catch (Throwable t) {
+                    Toast.makeText(MainActivity.this, "Partage impossible sur cet appareil.", Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
+
+        @JavascriptInterface
         public boolean canBiometric() {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return false;
             try {
