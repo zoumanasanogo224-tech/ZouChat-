@@ -169,6 +169,16 @@ button.icon-btn,body[data-theme="dark"] button.icon-btn{background:transparent;c
 .zc-lock.shake .lk-dots{animation:lkshake .35s}@keyframes lkshake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
 .timer-note{text-align:center;margin:6px auto 10px;padding:5px 12px;border-radius:12px;background:rgba(79,70,229,.1);color:#4f46e5;font:600 12px system-ui,sans-serif;max-width:90%}
 .pin-field{width:100%;box-sizing:border-box;margin:6px 0;padding:12px;border-radius:10px;border:1px solid #c7c7d1;font-size:18px;letter-spacing:6px;text-align:center}
+.msg.msg-sticker{background:transparent!important;box-shadow:none!important;padding:2px 4px}
+.sticker-emoji{font-size:64px;line-height:1.15}.sticker-img{width:140px;height:140px;object-fit:contain;display:block;cursor:pointer}
+.st-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:6px 0}.st-grid button{font-size:28px;padding:4px;background:transparent;border:0;border-radius:10px}.st-grid button:active{background:rgba(79,70,229,.15)}
+.st-grid img{width:100%;aspect-ratio:1;object-fit:contain;background:rgba(0,0,0,.04);border-radius:10px}
+.poll .poll-opt{position:relative;display:block;width:100%;text-align:left;margin:5px 0;padding:8px 10px;border-radius:10px;border:1px solid rgba(79,70,229,.3);background:transparent;overflow:hidden;font:14px system-ui,sans-serif}
+.poll .poll-opt i{position:absolute;left:0;top:0;bottom:0;background:rgba(79,70,229,.18);z-index:0}.poll .poll-opt span{position:relative;z-index:1;display:flex;justify-content:space-between;gap:8px}
+.poll .poll-opt.mine{border-color:#4f46e5;font-weight:700}
+.speed-btn{margin-left:6px;padding:3px 8px;border-radius:10px;border:1px solid rgba(79,70,229,.4);background:transparent;font:600 12px system-ui,sans-serif;color:#4f46e5}
+.msg.starred small::after{content:' ⭐'}
+.star-row{border-bottom:1px solid rgba(0,0,0,.08);padding:8px 0;display:flex;gap:8px;align-items:flex-start}.star-row>div{flex:1;min-width:0;cursor:pointer}.star-row small{opacity:.7;display:block}
 .load-older{display:block;margin:6px auto 10px;padding:6px 14px;border-radius:16px;border:0;background:rgba(79,70,229,.12);color:#4f46e5;font:600 12px system-ui,sans-serif;cursor:pointer}
 
 .st-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
@@ -351,8 +361,8 @@ const prefsByConv=new Map(),blockedSet=new Set(),hiddenSet=new Set((()=>{try{ret
 let cachedBoot=false,offlineMode=false,zcSnapTimer=null,zcFlushing=false;
 function lsGet(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch{return null}}
 function lsSet(k,v){const t=JSON.stringify(v);try{localStorage.setItem(k,t)}catch{try{Object.keys(localStorage).filter(x=>x.startsWith('zc.m.')).forEach(x=>localStorage.removeItem(x));localStorage.setItem(k,t)}catch{}}}
-function zcClearAll(){lockCfg=null;try{caches.delete('zc-media-v1')}catch{}lockShown=false;document.getElementById('zcLock')?.remove();try{Object.keys(localStorage).filter(x=>x.startsWith('zc.')).forEach(x=>localStorage.removeItem(x))}catch{}}
-let disappearing=false;
+function zcClearAll(){try{caches.delete('zc-stickers-v1')}catch{}lockCfg=null;try{caches.delete('zc-media-v1')}catch{}lockShown=false;document.getElementById('zcLock')?.remove();try{Object.keys(localStorage).filter(x=>x.startsWith('zc.')).forEach(x=>localStorage.removeItem(x))}catch{}}
+let disappearing=false,starsOn=false,pollsOn=false;const starredSet=new Set(),pollVotes=new Map(),pollOpts=new Map();
 /* — verrouillage de l'app (code + empreinte) — */
 let lockCfg=lsGet('zc.lock'),lockShown=false,lockHiddenAt=0,lockFails=0,lockUntil=0;
 function lockSupported(){return !!(window.crypto&&crypto.subtle)}
@@ -887,7 +897,7 @@ async function sendPushForMessage(messageId,conversationId){
   else if(Number(data?.sent)===0&&data?.reason&&data.reason!=='No recipients'){console.info('Notification ZouChat non envoyée :',data.reason);status('chatStatus','Message envoyé. Aucun appareil du destinataire n’a confirmé l’activation des notifications.',false)}
  }catch(error){console.warn('Envoi de notification ZouChat impossible :',error?.message||error);status('chatStatus','Message envoyé, mais l’envoi de la notification n’a pas pu être confirmé.',true)}
 }
-function notificationMessagePreview(message){let content=String(message?.content||'');try{const parsed=JSON.parse(content);if(parsed?.type==='image')return '📷 Photo reçue';if(parsed?.type==='video')return '🎥 Vidéo reçue';if(parsed?.type==='audio')return '🎤 Message vocal reçu';if(parsed?.type==='file')return '📄 Document reçu';if(parsed?.type==='location')return '📍 Position reçue';if(parsed?.type==='contact')return '👤 Contact reçu';if(parsed?.viewOnce)return '🔒 Média en vue unique reçu';}catch{}return content.length>120?content.slice(0,117)+'…':content||'Nouveau message';}
+function notificationMessagePreview(message){let content=String(message?.content||'');try{const parsed=JSON.parse(content);if(parsed?.type==='image')return '📷 Photo reçue';if(parsed?.type==='video')return '🎥 Vidéo reçue';if(parsed?.type==='audio')return '🎤 Message vocal reçu';if(parsed?.type==='file')return '📄 Document reçu';if(parsed?.type==='location')return '📍 Position reçue';if(parsed?.type==='contact')return '👤 Contact reçu';if(parsed?.type==='sticker')return '🎭 Sticker reçu';if(parsed?.type==='poll')return '📊 Sondage : '+String(parsed.q||'').slice(0,80);if(parsed?.viewOnce)return '🔒 Média en vue unique reçu';}catch{}return content.length>120?content.slice(0,117)+'…':content||'Nouveau message';}
 async function enableMessageNotifications(){
  if(window.ZouChatAndroid?.enableNotifications){
   if(!user){alert('Connecte-toi pour activer les notifications.');return}
@@ -934,9 +944,10 @@ renderPresence();
 $('groupSettingsBtn').classList.toggle('hidden',!conv?.is_group);$('groupSettingsPanel').classList.add('hidden');const cachedMsgs=zcLoadMsgs(id);if(cachedMsgs.length){for(const m of cachedMsgs)messageIndex.delete(m.id);renderMessages(cachedMsgs)}else $('messages').innerHTML='<div class="empty">Chargement des messages…</div>';$('composer').classList.remove('hidden');clearStatus('chatStatus');if(activeChannel){await supabase.removeChannel(activeChannel);activeChannel=null}const conversationAtStart=id;const {data,error}=await supabase.from('messages').select(messageColumns()).eq('conversation_id',id).order('created_at',{ascending:false}).limit(ZC_PAGE);if(activeConversation!==conversationAtStart)return;if(error){if(isNetworkError(error)){setOffline(true);if(!cachedMsgs.length)$('messages').innerHTML='<div class="empty">Hors ligne — aucun message en mémoire pour cette discussion.</div>';zcShowOutbox(id);return}status('chatStatus','Impossible de lire les messages : '+error.message,true);$('messages').replaceChildren();return}setOffline(false);const loadedMessages=(data||[]).reverse();await loadHidden(loadedMessages);const incoming=loadedMessages.filter(m=>m.sender_id!==user.id).map(m=>({message_id:m.id,user_id:user.id}));if(incoming.length){const receiptResult=await supabase.from('message_read_receipts').upsert(incoming,{onConflict:'message_id,user_id',ignoreDuplicates:true});if(receiptResult.error&& !/message_read_receipts/i.test(receiptResult.error.message))status('chatStatus','Messages lus, mais les confirmations nécessitent la migration SQL : '+receiptResult.error.message,true)}const ownIds=loadedMessages.filter(m=>m.sender_id===user.id).map(m=>m.id);let readIds=new Set();if(ownIds.length){const rr=await supabase.from('message_read_receipts').select('message_id,user_id').in('message_id',ownIds).neq('user_id',user.id);if(!rr.error)(rr.data||[]).forEach(x=>readIds.add(x.message_id))}messageIndex.clear();renderMessages(loadedMessages);olderState={id,rows:loadedMessages,done:loadedMessages.length<ZC_PAGE};zcUpdateOlderButton();zcTimerNote();zcSaveMsgs(id,loadedMessages);zcShowOutbox(id);if(options.jumpTo)void zcJumpTo(options.jumpTo);
 void loadReactions(loadedMessages.map(x=>x.id));for(const m of loadedMessages){if(m.sender_id===user.id){const head=$('messages').querySelector('[data-id="'+m.id+'"] small');if(head){const tick=document.createElement('span');tick.className=readIds.has(m.id)?'read-tick read':'read-tick';tick.textContent=readIds.has(m.id)?' ✓✓':' ✓';head.append(tick)}}}activeChannel=supabase.channel('messages-'+id).on('postgres_changes',{event:'UPDATE',schema:'public',table:'messages',filter:'conversation_id=eq.'+id},payload=>{if(activeConversation===id){if(parsePayload(payload.new?.content)?.type==='deleted')applyDeleted(payload.new);else if(payload.new?.edited_at)applyEdited(payload.new)}}).on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:'conversation_id=eq.'+id},async payload=>{if(activeConversation!==id||payload.new?.conversation_id!==id)return;addMessage(payload.new);if(payload.new.sender_id!==user.id){notifyIncomingMessage(payload.new,id);const {error:readError}=await supabase.from('message_read_receipts').insert({message_id:payload.new.id,user_id:user.id});if(readError&&!/duplicate key/i.test(readError.message))console.warn('Receipt de lecture:',readError.message)}await loadConversations()}).on('postgres_changes',{event:'INSERT',schema:'public',table:'message_read_receipts'},async payload=>{if(activeConversation!==id||payload.new?.user_id===user.id)return;const {data}=await supabase.from('messages').select('id,conversation_id,sender_id').eq('id',payload.new.message_id).maybeSingle();if(data?.conversation_id!==id||data.sender_id!==user.id)return;const head=$('messages').querySelector('[data-id="'+data.id+'"] small');if(head){let tick=head.querySelector('.read-tick');if(!tick){tick=document.createElement('span');tick.className='read-tick';head.append(tick)}tick.className='read-tick read';tick.textContent=' ✓✓'}await loadConversations()});
 if(extras)activeChannel.on('postgres_changes',{event:'*',schema:'public',table:'message_reactions'},payload=>{const mid=payload.new?.message_id||payload.old?.message_id;if(activeConversation===id&&messageIndex.has(mid))void loadReactions([mid])});
+if(pollsOn)activeChannel.on('postgres_changes',{event:'*',schema:'public',table:'poll_votes'},payload=>{const mid=payload.new?.message_id||payload.old?.message_id;if(activeConversation===id&&pollOpts.has(mid))void loadPolls([mid])});
 void applyDeliveredTicks(loadedMessages);if(lot1)activeChannel.on('postgres_changes',{event:'INSERT',schema:'public',table:'message_deliveries'},payload=>{if(activeConversation===id&&messageIndex.get(payload.new?.message_id)?.sender_id===user.id)setTick(payload.new.message_id,'delivered')});
 activeChannel.subscribe((state,error)=>{if(state==='SUBSCRIBED'){void syncConversationAfterReconnect(id);void zcFlushOutbox()}else if(state==='CHANNEL_ERROR'||state==='TIMED_OUT')console.warn('Synchronisation des messages interrompue :',error||state)});await loadConversations()}function addMessage(m){
-if(hiddenSet.has(m.id))return;if(m.expires_at&&new Date(m.expires_at).getTime()<=Date.now())return;messageIndex.set(m.id,m);zcSnapSoon();if($('messages').querySelector('[data-id="'+m.id+'"]'))return;const box=document.createElement('div');box.className='msg'+(m.sender_id===user.id?' mine':'');box.dataset.id=m.id;if(m.expires_at)box.dataset.exp=m.expires_at;const sent=new Date(m.created_at),day=sent.toDateString();
+if(hiddenSet.has(m.id))return;if(m.expires_at&&new Date(m.expires_at).getTime()<=Date.now())return;messageIndex.set(m.id,m);zcSnapSoon();if($('messages').querySelector('[data-id="'+m.id+'"]'))return;const box=document.createElement('div');box.className='msg'+(m.sender_id===user.id?' mine':'');box.dataset.id=m.id;if(m.expires_at)box.dataset.exp=m.expires_at;if(starsOn&&starredSet.has(m.id))box.classList.add('starred');const sent=new Date(m.created_at),day=sent.toDateString();
 box.dataset.day=day;
 const previous=$('messages').querySelector('.msg:last-of-type');
 if(previous?.dataset.day!==day){
@@ -957,15 +968,15 @@ const {error:removeError}=await supabase.storage.from(mediaBucket()).remove([dat
 if(removeError)console.warn('Suppression du média vue unique :',removeError.message);
 const blobUrl=URL.createObjectURL(blob);
 let el;const content=document.createElement('div');let close; if(data.type==='image'){el=document.createElement('img');el.alt='Photo en vue unique';el.className='media-preview'}else{el=document.createElement('video');el.controls=true;el.playsInline=true;el.className='media-preview'}el.src=blobUrl;content.append(el);close=document.createElement('button');close.type='button';close.className='secondary';close.textContent='Fermer le média';close.style.marginTop='8px';close.addEventListener('click',async()=>{el.pause?.();el.removeAttribute('src');el.load?.();content.remove();window.ZouChatAndroid?.setSecureWindow?.(false);note.textContent='🔒 Média ouvert — il ne peut plus être rouvert dans ZouChat.';
-URL.revokeObjectURL(blobUrl)});content.append(close);window.ZouChatAndroid?.setSecureWindow?.(true);box.append(content);note.textContent=window.ZouChatAndroid?'🔓 Média ouvert — ferme-le après consultation.':'🔓 Média ouvert — les captures d’écran ne peuvent pas être bloquées dans ce navigateur.';open.remove()}catch(err){open.disabled=false;open.textContent='Ouvrir une seule fois';status('chatStatus','Ouverture impossible : '+(err.message||'erreur inconnue')+'. Vérifie que la migration SQL view-once est installée.',true)}});box.append(open)}}else if(p&&['file','location','contact'].includes(p.type)){renderCard(box,p,m)}else if(p&&['image','video','audio'].includes(p.type)&&p.path){zcAttachMedia(box,p,m)}else{const body=document.createElement('div');body.className='msg-body';setBody(body,m);box.append(body)}const empty=$('messages').querySelector('.empty');if(empty)empty.remove();$('messages').append(box);$('messages').scrollTop=$('messages').scrollHeight}
+URL.revokeObjectURL(blobUrl)});content.append(close);window.ZouChatAndroid?.setSecureWindow?.(true);box.append(content);note.textContent=window.ZouChatAndroid?'🔓 Média ouvert — ferme-le après consultation.':'🔓 Média ouvert — les captures d’écran ne peuvent pas être bloquées dans ce navigateur.';open.remove()}catch(err){open.disabled=false;open.textContent='Ouvrir une seule fois';status('chatStatus','Ouverture impossible : '+(err.message||'erreur inconnue')+'. Vérifie que la migration SQL view-once est installée.',true)}});box.append(open)}}else if(p&&['file','location','contact','poll','sticker'].includes(p.type)){renderCard(box,p,m)}else if(p&&['image','video','audio'].includes(p.type)&&p.path){zcAttachMedia(box,p,m)}else{const body=document.createElement('div');body.className='msg-body';setBody(body,m);box.append(body)}const empty=$('messages').querySelector('.empty');if(empty)empty.remove();$('messages').append(box);$('messages').scrollTop=$('messages').scrollHeight}
 /* — médias consultables hors ligne (photos et vocaux, 120 max, jamais les éphémères) — */
 const ZC_MEDIA='zc-media-v1';
 function zcMediaKey(path){return location.origin+'/zc-media/'+path}
 async function zcMediaCached(path){try{const c=await caches.open(ZC_MEDIA);const r=await c.match(zcMediaKey(path));return r?URL.createObjectURL(await r.blob()):null}catch{return null}}
 async function zcMediaStore(path,url){try{const r=await fetch(url);if(!r.ok)return;const b=await r.blob();if(b.size>6e6)return;const c=await caches.open(ZC_MEDIA);await c.put(zcMediaKey(path),new Response(b));const k=await c.keys();if(k.length>120)await Promise.all(k.slice(0,k.length-120).map(x=>c.delete(x)))}catch{}}
 function zcAttachMedia(box,p,m){
- const build=src=>{if(!box.isConnected)return;let node;if(p.type==='image'){node=document.createElement('img');node.alt=p.name||'Photo'}else if(p.type==='video'){node=document.createElement('video');node.controls=true;node.playsInline=true}else{node=document.createElement('audio');node.controls=true}node.src=src;node.className=p.type==='audio'?'audio-player':'media-preview';box.append(node)};
- const missing=()=>{if(!box.isConnected)return;const t=document.createElement('div');t.className='tiny';t.textContent=(p.type==='image'?'📷 Photo':p.type==='video'?'🎥 Vidéo':'🎙️ Vocal')+' — disponible quand tu seras en ligne';box.append(t)};
+ const build=src=>{if(!box.isConnected)return;let node;if(p.type==='image'||p.type==='sticker'){node=document.createElement('img');node.alt=p.name||'Photo'}else if(p.type==='video'){node=document.createElement('video');node.controls=true;node.playsInline=true}else{node=document.createElement('audio');node.controls=true}node.src=src;node.className=p.type==='audio'?'audio-player':p.type==='sticker'?'sticker-img':'media-preview';box.append(node);if(p.type==='audio'){const sp=document.createElement('button');sp.type='button';sp.className='speed-btn';sp.textContent='1×';sp.onclick=()=>{const v=node.playbackRate>=2?1:node.playbackRate>=1.5?2:1.5;node.playbackRate=v;sp.textContent=v+'×'};box.append(sp)}};
+ const missing=()=>{if(!box.isConnected)return;const t=document.createElement('div');t.className='tiny';t.textContent=(p.type==='image'?'📷 Photo':p.type==='video'?'🎥 Vidéo':p.type==='sticker'?'🎭 Sticker':'🎙️ Vocal')+' — disponible quand tu seras en ligne';box.append(t)};
  const cacheable=p.type!=='video'&&!m.expires_at;
  (async()=>{
   if(cacheable){const u=await zcMediaCached(p.path);if(u){build(u);return}}
@@ -980,12 +991,13 @@ async function detectExtras(){
  if(extras){const r2=await supabase.from('messages').select('edited_at').limit(1);editable=!r2.error}
  {const g=await supabase.from('conversations').select('avatar_path').limit(1);groupAvatar=!g.error;const ab=await supabase.from('profiles').select('about').limit(1);aboutCol=!ab.error}
  {const d=await supabase.from('messages').select('expires_at').limit(1);disappearing=!d.error}
+ {const a=await supabase.from('starred_messages').select('message_id').limit(1);starsOn=!a.error;const b=await supabase.from('poll_votes').select('message_id').limit(1);pollsOn=!b.error;if(starsOn)void loadStars()}
 }
 function messageColumns(){return 'id,conversation_id,sender_id,content,created_at'+(extras?',reply_to':'')+(editable?',edited_at':'')+(disappearing?',expires_at':'')}
 function parsePayload(content){try{return JSON.parse(content)}catch{return null}}
 function previewOf(content){
  const type=parsePayload(content)?.type;
- return {image:'📷 Photo',video:'🎥 Vidéo',audio:'🎙️ Message vocal',file:'📄 Document',location:'📍 Position',contact:'👤 Contact',deleted:'🚫 Message supprimé',view_once_consumed:'Vue unique ouverte'}[type]||String(content||'')}
+ return {image:'📷 Photo',video:'🎥 Vidéo',audio:'🎙️ Message vocal',file:'📄 Document',location:'📍 Position',contact:'👤 Contact',deleted:'🚫 Message supprimé',view_once_consumed:'Vue unique ouverte',sticker:'🎭 Sticker',poll:'📊 Sondage'}[type]||String(content||'')}
 function authorName(m){return m.sender_id===user?.id?'Toi':(profilesById[m.sender_id]||'Utilisateur')}
 function fillQuote(el,m){
  el.replaceChildren();const who=document.createElement('b'),text=document.createElement('span');
@@ -1055,6 +1067,7 @@ function openActions(m){
  action('↩️ Répondre','secondary',()=>setReply(m));
  if(isTextMsg(m))action('📋 Copier','secondary',()=>void copyMessage(m));
  action('↪️ Transférer','secondary',()=>openForward(m));
+ if(starsOn)action(starredSet.has(m.id)?'⭐ Retirer des importants':'⭐ Marquer comme important','secondary',()=>void toggleStar(m));
  if(lot1&&editable&&m.sender_id===user.id&&canEdit(m))action('✏️ Modifier','secondary',()=>openEdit(m));
  if(lot1)action('🙈 Supprimer pour moi','secondary',()=>void hideForMe(m));
  if(m.sender_id===user.id)action('🗑️ Supprimer pour tous','danger',()=>void deleteMessage(m));
@@ -1428,7 +1441,7 @@ function openForward(m){
   for(const c of conversationRows){const label=conversationLabel(c.id),line=el('div','st-list-row'),lab=document.createElement('label'),cb=document.createElement('input');cb.type='checkbox';cb.onchange=()=>{cb.checked?chosen.add(c.id):chosen.delete(c.id)};lab.append(cb,document.createTextNode(label));line.append(lab);list.append(line)}
   const msg=el('span','tiny');panel.append(msg);
   const go=add('Envoyer','',false);go.onclick=async()=>{if(!chosen.size){msg.textContent='Choisis au moins une discussion.';return}go.disabled=true;msg.textContent='Envoi…';let ok=0;
-   for(const cid of chosen){try{let content;if(!p?.type)content=(m.content.startsWith(FWD)?'':FWD)+m.content;else{const ext=(p.path.match(/\.([a-z0-9]{1,8})$/i)||[])[1]||'bin';const np=user.id+'/'+cid+'/'+crypto.randomUUID()+'.'+ext;const cp=await supabase.storage.from(mediaBucket()).copy(p.path,np);if(cp.error)throw cp.error;content=JSON.stringify({...p,path:np,forwarded:true})}
+   for(const cid of chosen){try{let content;if(!p?.type)content=(m.content.startsWith(FWD)?'':FWD)+m.content;else if(!p.path)content=JSON.stringify({...p,forwarded:true});else{const ext=(p.path.match(/\.([a-z0-9]{1,8})$/i)||[])[1]||'bin';const np=user.id+'/'+cid+'/'+crypto.randomUUID()+'.'+ext;const cp=await supabase.storage.from(mediaBucket()).copy(p.path,np);if(cp.error)throw cp.error;content=JSON.stringify({...p,path:np,forwarded:true})}
      const {data,error}=await supabase.from('messages').insert({conversation_id:cid,sender_id:user.id,content}).select('id').single();if(error)throw error;void sendPushForMessage(data.id,cid);ok++}catch(e){console.warn('Transfert impossible :',e)}}
    close();toastMsg(ok?'Message transféré à '+ok+' discussion'+(ok>1?'s':''):'Transfert impossible.');void loadConversations()};
   add('Annuler','secondary',()=>{})})}
@@ -1487,7 +1500,7 @@ function sendLocation(){
 function pickContact(){
  const list=conversationRows.filter(c=>!c.is_group).map(c=>dmOther(c)).filter(Boolean);
  sheetWith('Partager un contact',(panel,add)=>{if(!list.length)panel.append(el('p','tiny','Aucun contact à partager pour le moment.'));for(const uid of [...new Set(list)]){const nm=profilesById[uid]||'Utilisateur';add('@'+nm,'secondary',()=>void sendPayload({type:'contact',user_id:uid,username:nm}))}add('Annuler','secondary',()=>{})})}
-$('attachBtn').addEventListener('click',()=>{if(!activeConversation)return;sheetWith('Joindre',(panel,add)=>{add('🖼️ Photo ou vidéo','secondary',()=>$('mediaInput').click());add('📄 Document','secondary',()=>$('docInput').click());add('📍 Position','secondary',()=>sendLocation());add('👤 Contact','secondary',()=>pickContact());add('Annuler','secondary',()=>{})})});
+$('attachBtn').addEventListener('click',()=>{if(!activeConversation)return;sheetWith('Joindre',(panel,add)=>{add('🖼️ Photo ou vidéo','secondary',()=>$('mediaInput').click());add('📄 Document','secondary',()=>$('docInput').click());add('📍 Position','secondary',()=>sendLocation());add('👤 Contact','secondary',()=>pickContact());add('📊 Sondage','secondary',()=>setTimeout(openPollCreator,0));add('🎭 Stickers','secondary',()=>setTimeout(openStickers,0));add('Annuler','secondary',()=>{})})});
 $('docInput').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const ext=((f.name.match(/\.([a-z0-9]{1,8})$/i)||[])[1]||'').toLowerCase();
  if(!DOC_EXT.includes(ext)){status('chatStatus','Type de document non pris en charge (PDF, Word, Excel, PowerPoint, texte, ZIP).',true);return}
  try{status('chatStatus','Envoi du document…');await uploadMedia(f,'file');status('chatStatus','Document envoyé.')}catch(err){status('chatStatus','Envoi impossible : '+(err.message||'erreur'),true)}});
@@ -1502,6 +1515,10 @@ function renderCard(box,p,m){
  else if(p.type==='location'){const lat=Number(p.lat),lng=Number(p.lng);
   if(!(Math.abs(lat)<=90&&Math.abs(lng)<=180))card.append(el('div','card-sub','Position invalide'));
   else{card.append(el('div','card-title','📍 Position partagée'),el('div','card-sub',lat.toFixed(5)+', '+lng.toFixed(5)+(p.acc?' · ± '+Math.round(Number(p.acc))+' m':'')));const a=el('a','card-link','Ouvrir dans une carte');a.href='https://www.openstreetmap.org/?mlat='+lat+'&mlon='+lng+'#map=16/'+lat+'/'+lng;a.target='_blank';a.rel='noopener noreferrer';card.append(a)}}
+ else if(p.type==='sticker'){box.classList.add('msg-sticker');
+  if(p.path){const w=el('div','');box.append(w);zcAttachMedia(w,p,m);w.addEventListener('click',()=>{if(p.path)sheetWith('Sticker',(pn,add)=>{add('➕ Ajouter à mes stickers','',()=>void saveStickerFromPath(p.path));add('Fermer','secondary',()=>{})})});return}
+  const em=String(p.emoji||'');if(em.length>0&&em.length<=16&&/\p{Extended_Pictographic}/u.test(em)){box.append(el('div','sticker-emoji',em))}else box.append(el('div','card-sub','Sticker'));return}
+ else if(p.type==='poll'){const q=String(p.q||'').slice(0,200),opts=Array.isArray(p.opts)?p.opts.slice(0,6).map(x=>String(x).slice(0,100)):[];card.classList.add('poll');card.dataset.poll=m.id;pollOpts.set(m.id,opts);card.append(el('div','card-title','📊 '+q));card.append(el('div','poll-list'));card.append(el('div','card-sub poll-total',''));pollDraw(m.id);if(pollsOn)void loadPolls([m.id])}
  else if(p.type==='contact'){const nm=String(p.username||'').replace(/[^a-z0-9_.-]/gi,'').slice(0,40);card.append(el('div','card-title','👤 @'+nm),el('div','card-sub','Contact ZouChat'));const b=el('button','secondary','Envoyer un message');b.type='button';b.onclick=()=>openContactChat(p.user_id,nm);card.append(b)}
  box.append(card)}
 
@@ -1571,6 +1588,96 @@ try{const oq=new URLSearchParams(location.search).get('open');if(oq&&/^[0-9a-f-]
 
 /* — paramètres — */
 
+/* ===== Lot 5 : importants, sondages, stickers ===== */
+const STICKER_EMOJIS=['😂','🤣','😍','🥰','😘','😎','🤩','😭','😡','🥳','😴','🤔','🙄','😱','🤗','😇','🙏','👍','👎','👏','🙌','💪','🔥','❤️','💔','💯','🎉','🎂','🌹','☀️','🌙','⭐','🍕','☕','⚽','🚗','✈️','🏠','📚','💰'];
+async function loadStars(){if(!starsOn||!user)return;try{const {data,error}=await supabase.from('starred_messages').select('message_id').limit(3000);if(error)return;starredSet.clear();(data||[]).forEach(r=>starredSet.add(r.message_id));$('messages').querySelectorAll('.msg[data-id]').forEach(n=>n.classList.toggle('starred',starredSet.has(n.dataset.id)))}catch{}}
+async function toggleStar(m){
+ const on=starredSet.has(m.id);
+ const {error}=on?await supabase.from('starred_messages').delete().eq('user_id',user.id).eq('message_id',m.id):await supabase.from('starred_messages').insert({user_id:user.id,message_id:m.id});
+ if(error){toastMsg('Impossible : '+error.message);return}
+ if(on)starredSet.delete(m.id);else starredSet.add(m.id);
+ $('messages').querySelector('[data-id="'+m.id+'"]')?.classList.toggle('starred',!on);toastMsg(on?'Retiré des importants':'Marqué comme important ⭐')}
+function openStarred(){
+ if(!starsOn){toastMsg('Exécute le script SQL « lot 5 » dans Supabase pour activer les messages importants.');return}
+ sheetWith('Messages importants',async(panel,add,close)=>{
+  const ids=[...starredSet];if(!ids.length){panel.append(el('p','tiny','Aucun message important. Appuie longuement sur un message puis « Marquer comme important ».'));add('Fermer','secondary',()=>{});return}
+  panel.append(el('p','tiny','Chargement…'));const rows=[];
+  for(let i=0;i<ids.length;i+=100){const {data}=await supabase.from('messages').select('id,conversation_id,sender_id,content,created_at').in('id',ids.slice(i,i+100));rows.push(...(data||[]))}
+  panel.querySelector('.tiny')?.remove();rows.sort((a,b)=>a.created_at<b.created_at?1:-1);
+  if(!rows.length)panel.append(el('p','tiny','Tes messages importants ne sont plus disponibles.'));
+  for(const m of rows.slice(0,60)){
+   const row=el('div','star-row'),body=el('div','');
+   body.append(el('b','',(m.sender_id===user.id?'Toi':(profilesById[m.sender_id]||'Utilisateur'))+' · '+conversationLabel(m.conversation_id)));
+   const t=el('span','',previewOf(m.content).slice(0,120));body.append(t,el('small','',new Date(m.created_at).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})));
+   body.onclick=()=>{close();void openConversation(m.conversation_id,conversationLabel(m.conversation_id),{jumpTo:m.id})};
+   const rm=el('button','secondary','✕');rm.type='button';rm.title='Retirer';rm.onclick=async()=>{await supabase.from('starred_messages').delete().eq('user_id',user.id).eq('message_id',m.id);starredSet.delete(m.id);row.remove();$('messages').querySelector('[data-id="'+m.id+'"]')?.classList.remove('starred')};
+   row.append(body,rm);panel.append(row)}
+  add('Fermer','secondary',()=>{})})}
+
+/* sondages */
+function pollDraw(mid){
+ const card=$('messages').querySelector('.card-msg[data-poll="'+mid+'"]');if(!card)return;
+ const opts=pollOpts.get(mid)||[],votes=pollVotes.get(mid)||[],total=votes.length,mine=votes.find(v=>v.user_id===user?.id);
+ const list=card.querySelector('.poll-list');list.replaceChildren();
+ opts.forEach((o,i)=>{const n=votes.filter(v=>Number(v.option_index)===i).length,pct=total?Math.round(n*100/total):0;
+  const b=el('button','poll-opt'+(mine&&Number(mine.option_index)===i?' mine':''));b.type='button';
+  const bar=document.createElement('i');bar.style.width=pct+'%';const sp=el('span','');sp.append(el('span','',o),el('span','',pollsOn?n+' ('+pct+' %)':''));b.append(bar,sp);
+  b.onclick=()=>void castVote(mid,i);list.append(b)});
+ card.querySelector('.poll-total').textContent=pollsOn?(total+' vote'+(total>1?'s':'')+(mine?' · tu as voté':'')):'Active les sondages avec le script SQL « lot 5 ».'}
+async function loadPolls(ids){
+ if(!pollsOn||!ids.length)return;
+ const {data,error}=await supabase.from('poll_votes').select('message_id,user_id,option_index').in('message_id',ids);
+ if(error)return;for(const id of ids){pollVotes.set(id,(data||[]).filter(r=>r.message_id===id));pollDraw(id)}}
+async function castVote(mid,i){
+ if(!pollsOn){toastMsg('Sondages non activés : exécute le script SQL « lot 5 ».');return}
+ const mine=(pollVotes.get(mid)||[]).find(v=>v.user_id===user.id);
+ const t=supabase.from('poll_votes');
+ const {error}=mine&&Number(mine.option_index)===i?await t.delete().eq('message_id',mid).eq('user_id',user.id):await t.upsert({message_id:mid,user_id:user.id,option_index:i},{onConflict:'message_id,user_id'});
+ if(error){toastMsg('Vote impossible : '+error.message);return}
+ await loadPolls([mid])}
+function openPollCreator(){
+ sheetWith('Nouveau sondage',(panel,add,close)=>{
+  const q=document.createElement('input');q.type='text';q.maxLength=200;q.placeholder='Ta question';q.className='pin-field';q.style.letterSpacing='normal';q.style.fontSize='16px';q.style.textAlign='left';panel.append(q);
+  const box=el('div','');panel.append(box);const inputs=[];
+  const addOpt=()=>{if(inputs.length>=6)return;const i=document.createElement('input');i.type='text';i.maxLength=100;i.placeholder='Option '+(inputs.length+1);i.className='pin-field';i.style.letterSpacing='normal';i.style.fontSize='16px';i.style.textAlign='left';inputs.push(i);box.append(i)};
+  addOpt();addOpt();
+  const more=el('button','secondary','➕ Ajouter une option');more.type='button';more.onclick=()=>{addOpt();if(inputs.length>=6)more.remove()};panel.append(more);
+  const err=el('p','tiny','');panel.append(err);
+  const go=el('button','','Envoyer le sondage');go.type='button';go.onclick=async()=>{
+   const question=q.value.trim(),opts=inputs.map(i=>i.value.trim()).filter(Boolean);
+   if(!question){err.textContent='Écris une question.';return}if(opts.length<2){err.textContent='Ajoute au moins 2 options.';return}if(new Set(opts.map(x=>x.toLowerCase())).size!==opts.length){err.textContent='Les options doivent être différentes.';return}
+   close();await sendPayload({type:'poll',q:question,opts})};
+  panel.append(go);add('Annuler','secondary',()=>{})})}
+
+/* stickers : emojis géants + les tiens (gardés sur cet appareil) */
+const ZC_STK='zc-stickers-v1';
+function stkKey(id){return location.origin+'/zc-sticker/'+id}
+async function stkList(){try{const c=await caches.open(ZC_STK);return (await c.keys()).map(k=>k.url.split('/zc-sticker/')[1])}catch{return []}}
+async function stkBlob(id){try{const c=await caches.open(ZC_STK);const r=await c.match(stkKey(id));return r?await r.blob():null}catch{return null}}
+async function stkStore(blob){try{const c=await caches.open(ZC_STK);const keys=await c.keys();if(keys.length>=40){toastMsg('Maximum 40 stickers : supprime-en un d’abord.');return false}await c.put(stkKey(crypto.randomUUID()),new Response(blob,{headers:{'Content-Type':'image/png'}}));return true}catch{return false}}
+async function stickerFromFile(file){
+ try{const bmp=await createImageBitmap(file,{imageOrientation:'from-image'});const S=512,k=Math.min(1,S/Math.max(bmp.width,bmp.height));const w=Math.round(bmp.width*k),h=Math.round(bmp.height*k);
+  const cv=document.createElement('canvas');cv.width=S;cv.height=S;const g=cv.getContext('2d');g.drawImage(bmp,(S-w)/2,(S-h)/2,w,h);
+  const blob=await new Promise(r=>cv.toBlob(r,'image/png'));if(!blob||blob.size>900*1024){toastMsg('Image trop lourde pour un sticker.');return null}return blob}catch{toastMsg('Image illisible.');return null}}
+async function saveStickerFromPath(path){
+ try{const {data,error}=await supabase.storage.from(mediaBucket()).createSignedUrl(path,120);if(error)throw error;const r=await fetch(data.signedUrl);const b=await r.blob();if(await stkStore(b))toastMsg('Sticker ajouté à tes stickers 🎭')}catch(e){toastMsg('Impossible d’ajouter ce sticker.')}}
+async function sendStickerBlob(blob){
+ try{await uploadMedia(new File([blob],'sticker.png',{type:'image/png'}),'sticker')}catch(e){toastMsg('Envoi impossible : '+(e.message||e))}}
+function openStickers(){
+ if(!activeConversation)return;
+ sheetWith('Stickers',async(panel,add,close)=>{
+  const grid=el('div','st-grid');for(const e of STICKER_EMOJIS){const b=el('button','',e);b.type='button';b.onclick=()=>{close();void sendPayload({type:'sticker',emoji:e})};grid.append(b)}panel.append(grid);
+  panel.append(el('b','','Mes stickers'));const mine=el('div','st-grid');panel.append(mine);
+  for(const id of await stkList()){const blob=await stkBlob(id);if(!blob)continue;const url=URL.createObjectURL(blob);const b=el('button','');b.type='button';const im=document.createElement('img');im.src=url;im.alt='sticker';b.append(im);
+   let t=null;b.onclick=()=>{if(b.dataset.lp)return;close();void sendStickerBlob(blob)};
+   b.addEventListener('touchstart',()=>{t=setTimeout(()=>{b.dataset.lp='1';if(confirm('Supprimer ce sticker ?')){void caches.open(ZC_STK).then(c=>c.delete(stkKey(id)));b.remove()}setTimeout(()=>delete b.dataset.lp,300)},700)},{passive:true});b.addEventListener('touchend',()=>clearTimeout(t));
+   b.addEventListener('contextmenu',e=>{e.preventDefault();if(confirm('Supprimer ce sticker ?')){void caches.open(ZC_STK).then(c=>c.delete(stkKey(id)));b.remove()}});mine.append(b)}
+  if(!mine.children.length)mine.append(el('p','tiny','Aucun sticker perso. Crée-en un depuis une image ci-dessous.'));
+  add('➕ Créer un sticker depuis une image','secondary',()=>$('stickerInput').click());
+  add('Fermer','secondary',()=>{})})}
+const stkIn=document.createElement('input');stkIn.type='file';stkIn.accept='image/*';stkIn.id='stickerInput';stkIn.className='hidden';document.body.append(stkIn);
+stkIn.addEventListener('change',async()=>{const f=stkIn.files[0];stkIn.value='';if(!f)return;const b=await stickerFromFile(f);if(!b)return;if(await stkStore(b)){toastMsg('Sticker créé 🎭');setTimeout(openStickers,200)}});
+
 /* — messages éphémères — */
 const TIMERS=[[0,'Désactivé'],[86400,'24 heures'],[604800,'7 jours'],[7776000,'90 jours']];
 function timerLabel(sec){return (TIMERS.find(t=>t[0]===(sec||0))||TIMERS[0])[1]}
@@ -1631,6 +1738,7 @@ $('openSettings').addEventListener('click',()=>{if(document.querySelector('.shee
  add('🔠 Taille du texte','secondary',()=>setTimeout(openTextSize,0));
  add('🚫 Contacts bloqués','secondary',()=>setTimeout(openBlocked,0));
  add('🔒 Confidentialité des statuts','secondary',()=>setTimeout(()=>void openStatusPrivacy(),0));
+ add('⭐ Messages importants','secondary',()=>setTimeout(openStarred,0));
  add('🔐 Verrouillage de l’app','secondary',()=>setTimeout(openLockSettings,0));
  add('🔔 Notifications','secondary',()=>$('notificationEnable').click());
  add('🌓 Thème clair / sombre','secondary',()=>$('themeToggle').click());
